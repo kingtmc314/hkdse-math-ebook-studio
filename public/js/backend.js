@@ -1,35 +1,12 @@
-// Hybrid Backend Bridge:
-// - Automatically uses Node.js Server API (/api/*) when running locally / on a Node host (real HttpOnly sessions + disk RBAC).
-// - Seamlessly falls back to Static GitHub Pages Mode (./static_catalog.json + ./library/* + ./published_teacher_notes/* + browser email-scoped storage).
+// Cross-Device Cloud Sync Backend (Supabase Cloud + Local/Static PDF Hybrid)
+// - PDF files load automatically from Local Node Server (/api/file/:id) when on localhost,
+//   or from GitHub Pages static bundle (./library/...) when online.
+// - Auth (Teacher & Student Email Login), Layered Annotations, Reading Progress, Flashcards,
+//   XP/Streak, and Classroom Admin ALL sync across devices via Supabase Postgres RPCs with strict RLS!
 
-const LS_STATIC_SESSION = 'dse_static_session_v1';
-const LS_STATIC_USERS = 'dse_static_users_v1';
-
-async function sha256Hex(str) {
-  const buf = new TextEncoder().encode(str);
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function normEmail(email) {
-  return String(email || '').trim().toLowerCase();
-}
-
-function safeJsonParse(str, fallback) {
-  try { return str ? JSON.parse(str) : fallback; } catch { return fallback; }
-}
-
-function defaultState() {
-  return { lastOpenedDocId: null, recentDocs: [], progress: {}, preferences: { theme: 'paper', viewMode: 'single', langPref: 'EN' } };
-}
-
-function defaultStudy() {
-  return { xp: 0, streak: 0, bestStreak: 0, quizzesSolved: 0, quizzesAttempted: 0, cardRatings: {}, customCards: [], teacherCards: [] };
-}
-
-function defaultAnno(docId) {
-  return { docId, version: 1, updatedAt: null, bookmarks: [], pages: {}, scratchpads: {} };
-}
+const SUPABASE_URL = 'https://mwhppdxrfekyazcliqcc.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_4JXFB4YEaXuDWAQDfaDTJw_HLaTysBX';
+const LS_CLOUD_TOKEN = 'dse_cloud_token_v1';
 
 function summarizeAnnoObj(raw) {
   if (!raw) return null;
@@ -51,39 +28,63 @@ function summarizeAnnoObj(raw) {
   const bookmarks = (raw.bookmarks || []).length;
   const totalMarks = strokes + highlights + textBoxes + stickyNotes + shapes + stamps + masks + pinnedImages + scratchpads;
   if (totalMarks === 0 && bookmarks === 0) return null;
-  return { totalMarks, strokes, highlights, textBoxes, stickyNotes, shapes, stamps, masks, pinnedImages, bookmarks, scratchpads, updatedAt: raw.updatedAt || 0 };
+  return {
+    totalMarks, strokes, highlights, textBoxes, stickyNotes, shapes, stamps, masks, pinnedImages, bookmarks, scratchpads,
+    updatedAt: raw.updatedAt || Date.now(),
+  };
 }
 
 class StudioBackend {
   constructor() {
-    this.mode = 'server'; // 'server' | 'static'
+    this.fileHost = 'server'; // 'server' (localhost) | 'static' (GitHub Pages)
+    this.cloudReady = true;
     this.staticCatalogRaw = null;
   }
 
   isStatic() {
-    return this.mode === 'static';
+    return this.fileHost === 'static';
+  }
+
+  isCloudSynced() {
+    return this.cloudReady;
+  }
+
+  getToken() {
+    try { return localStorage.getItem(LS_CLOUD_TOKEN) || null; } catch { return null; }
+  }
+
+  setToken(token) {
+    try {
+      if (token) localStorage.setItem(LS_CLOUD_TOKEN, token);
+      else localStorage.removeItem(LS_CLOUD_TOKEN);
+    } catch {}
+  }
+
+  async rpc(fnName, params = {}) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`Cloud RPC ${fnName} failed (${res.status}): ${txt.slice(0, 120)}`);
+    }
+    return await res.json();
   }
 
   getDocUrl(doc) {
-    if (this.mode === 'static') {
+    if (this.fileHost === 'static') {
       return `./library/${doc.staticRelPath.split('/').map(encodeURIComponent).join('/')}`;
     }
     return `/api/file/${encodeURIComponent(doc.id)}`;
   }
 
-  getStaticScopePrefix(user) {
-    if (!user) return null;
-    if (user.role === 'teacher') return 'dse_static_teacher';
-    return `dse_static_student_${normEmail(user.email)}`;
-  }
-
-  getStaticSession() {
-    return safeJsonParse(localStorage.getItem(LS_STATIC_SESSION), null);
-  }
-
-  async fetchCatalog(refresh = false) {
-    // Try live Node server API first unless already known static
-    if (this.mode === 'server') {
+  async loadFileCatalog(refresh = false) {
+    if (this.fileHost === 'server') {
       try {
         const res = await fetch(refresh ? '/api/catalog?refresh=1' : '/api/catalog');
         const ct = res.headers.get('content-type') || '';
@@ -93,286 +94,187 @@ class StudioBackend {
       } catch {}
     }
 
-    // Fallback to Static GitHub Pages Mode
-    this.mode = 'static';
+    this.fileHost = 'static';
     if (!this.staticCatalogRaw || refresh) {
       const r = await fetch('./static_catalog.json');
-      if (!r.ok) throw new Error('Could not connect to server or load static_catalog.json');
+      if (!r.ok) throw new Error('Could not load static_catalog.json');
       this.staticCatalogRaw = await r.json();
     }
-
-    const user = this.getStaticSession();
-    const prefix = this.getStaticScopePrefix(user);
-    const state = prefix ? safeJsonParse(localStorage.getItem(`${prefix}__state`), defaultState()) : defaultState();
-    const study = prefix ? safeJsonParse(localStorage.getItem(`${prefix}__study`), defaultStudy()) : defaultStudy();
-
-    // Build personal annotation summaries from localStorage
-    const personalSummaries = {};
-    if (prefix) {
-      const annoPrefix = `${prefix}__anno__`;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith(annoPrefix)) {
-          const docId = k.slice(annoPrefix.length);
-          const sum = summarizeAnnoObj(safeJsonParse(localStorage.getItem(k), null));
-          if (sum) personalSummaries[docId] = sum;
-        }
-      }
-    }
-
-    const teacherSummaries = { ...(this.staticCatalogRaw.teacherSummaries || {}) };
-    if (user?.role === 'teacher') {
-      Object.assign(teacherSummaries, personalSummaries);
-    }
-
     return {
       generatedAt: this.staticCatalogRaw.generatedAt,
-      isStaticMode: true,
-      user,
       shelves: this.staticCatalogRaw.shelves,
       stats: this.staticCatalogRaw.stats,
       exports: [],
-      state,
-      study: {
-        ...study,
-        teacherCards: user?.role === 'teacher' ? [] : (this.staticCatalogRaw.teacherCards || []),
-      },
-      teacherSummaries,
-      annotationSummaries: user?.role === 'teacher' ? teacherSummaries : personalSummaries,
     };
   }
 
-  async login({ email, password, name, roleHint }) {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name, roleHint }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Login failed');
-      return json;
-    }
+  async fetchCatalog(refresh = false) {
+    const fileCat = await this.loadFileCatalog(refresh);
 
-    // Static GitHub Pages Email Login
-    const norm = normEmail(email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(norm)) throw new Error('Please enter a valid email address.');
-    if (!password || password.length < 4) throw new Error('Password / PIN must be at least 4 characters.');
-
-    const teacherInfo = this.staticCatalogRaw?.staticTeacherAuth;
-    if (roleHint === 'teacher') {
-      if (!teacherInfo || norm !== normEmail(teacherInfo.email)) {
-        throw new Error('This email is not registered as a Teacher account.');
+    // Sync user session, state, study XP/flashcards, and Teacher/Personal summaries from Supabase Cloud!
+    try {
+      const boot = await this.rpc('ebook_get_bootstrap', { p_token: this.getToken() });
+      this.cloudReady = true;
+      if (!boot.user && this.getToken()) {
+        // Stale/expired session token
+        this.setToken(null);
       }
-      const hashed = await sha256Hex(`${teacherInfo.salt}:${password}`);
-      if (hashed !== teacherInfo.hash) throw new Error('Incorrect teacher password.');
-      const user = { email: norm, name: teacherInfo.name || 'Teacher', role: 'teacher' };
-      localStorage.setItem(LS_STATIC_SESSION, JSON.stringify(user));
-      return { ok: true, user };
+      return {
+        generatedAt: fileCat.generatedAt,
+        isStaticMode: this.fileHost === 'static',
+        isCloudSynced: true,
+        shelves: fileCat.shelves,
+        stats: fileCat.stats,
+        exports: fileCat.exports || [],
+        user: boot.user || null,
+        state: boot.state,
+        study: boot.study,
+        teacherSummaries: boot.teacherSummaries || {},
+        annotationSummaries: boot.annotationSummaries || {},
+        settings: boot.settings || { allowedStudentDomains: [], allowGuestViewing: true },
+      };
+    } catch (err) {
+      console.warn('Supabase cloud unreachable, falling back to local cache:', err.message);
+      this.cloudReady = false;
+      return {
+        generatedAt: fileCat.generatedAt,
+        isStaticMode: this.fileHost === 'static',
+        isCloudSynced: false,
+        shelves: fileCat.shelves,
+        stats: fileCat.stats,
+        exports: fileCat.exports || [],
+        user: fileCat.user || null,
+        state: fileCat.state || { lastOpenedDocId: null, recentDocs: [], progress: {}, preferences: { theme: 'paper' } },
+        study: fileCat.study || { xp: 0, streak: 0, cardRatings: {}, customCards: [], teacherCards: [] },
+        teacherSummaries: fileCat.teacherSummaries || {},
+        annotationSummaries: fileCat.annotationSummaries || {},
+      };
     }
+  }
 
-    // Student email login (browser-persisted per email)
-    if (teacherInfo && norm === normEmail(teacherInfo.email)) {
-      throw new Error('This email belongs to a Teacher account. Switch to Teacher Login.');
-    }
-    const users = safeJsonParse(localStorage.getItem(LS_STATIC_USERS), {});
-    const existing = users[norm];
-    if (existing) {
-      const h = await sha256Hex(`${existing.salt}:${password}`);
-      if (h !== existing.hash) throw new Error('Incorrect PIN / password for this student email.');
-      if (name && name.trim()) existing.name = name.trim().slice(0, 60);
-      users[norm] = existing;
-      localStorage.setItem(LS_STATIC_USERS, JSON.stringify(users));
-      const user = { email: norm, name: existing.name, role: 'student' };
-      localStorage.setItem(LS_STATIC_SESSION, JSON.stringify(user));
-      return { ok: true, user };
-    }
-
-    const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const hash = await sha256Hex(`${salt}:${password}`);
-    const displayName = (name || norm.split('@')[0]).trim().slice(0, 60);
-    users[norm] = { email: norm, name: displayName, salt, hash };
-    localStorage.setItem(LS_STATIC_USERS, JSON.stringify(users));
-    const user = { email: norm, name: displayName, role: 'student' };
-    localStorage.setItem(LS_STATIC_SESSION, JSON.stringify(user));
-    return { ok: true, isNewStudent: true, user };
+  async login({ email, password, name, roleHint }) {
+    const res = await this.rpc('ebook_login', {
+      p_email: email,
+      p_password: password,
+      p_name: name || '',
+      p_role_hint: roleHint || 'student',
+    });
+    if (!res.ok) throw new Error(res.error || 'Login failed');
+    this.setToken(res.token);
+    this.cloudReady = true;
+    return res;
   }
 
   async logout() {
-    if (this.mode === 'server') {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } else {
-      localStorage.removeItem(LS_STATIC_SESSION);
+    const tok = this.getToken();
+    this.setToken(null);
+    if (tok) {
+      try { await this.rpc('ebook_logout', { p_token: tok }); } catch {}
     }
   }
 
   async changePassword(oldPassword, newPassword) {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/auth/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ oldPassword, newPassword }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to update password');
-      return json;
-    }
-    throw new Error('Password changes for static GitHub Pages are managed in local studio before publishing.');
+    const res = await this.rpc('ebook_change_password', {
+      p_token: this.getToken(),
+      p_old_pw: oldPassword,
+      p_new_pw: newPassword,
+    });
+    if (!res.ok) throw new Error(res.error || 'Failed to update password');
+    return res;
   }
 
   async loadAnnotations(docId, inspectStudent = null) {
-    if (this.mode === 'server') {
-      const qs = inspectStudent ? `?inspectStudent=${encodeURIComponent(inspectStudent)}` : '';
-      const res = await fetch(`/api/annotations/${encodeURIComponent(docId)}${qs}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    // Static mode: fetch published Teacher Master Notes JSON (if any) + local personal layer
-    let publishedTeacher = defaultAnno(docId);
-    if (this.staticCatalogRaw?.publishedTeacherDocs?.includes(docId)) {
-      try {
-        const r = await fetch(`./published_teacher_notes/${encodeURIComponent(docId)}.json`);
-        if (r.ok) publishedTeacher = await r.json();
-      } catch {}
-    }
-
-    const user = this.getStaticSession();
-    if (!user) {
-      return { mode: 'guest', teacherData: publishedTeacher, personalData: null };
-    }
-    if (user.role === 'teacher') {
-      const localOverride = safeJsonParse(localStorage.getItem(`dse_static_teacher__anno__${docId}`), null);
-      return { mode: 'teacher', teacherData: localOverride || publishedTeacher, personalData: null };
-    }
-    const prefix = this.getStaticScopePrefix(user);
-    const personal = safeJsonParse(localStorage.getItem(`${prefix}__anno__${docId}`), defaultAnno(docId));
-    return { mode: 'student', teacherData: publishedTeacher, personalData: personal };
+    const res = await this.rpc('ebook_get_annotations', {
+      p_token: this.getToken(),
+      p_doc_id: docId,
+      p_inspect_student: inspectStudent || null,
+    });
+    return res;
   }
 
   async saveAnnotations(docId, payload) {
-    if (this.mode === 'server') {
-      const res = await fetch(`/api/annotations/${encodeURIComponent(docId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
-      return json;
-    }
-
-    const user = this.getStaticSession();
-    if (!user) throw new Error('Sign in with your Student Email or Teacher account to save marks.');
-    const prefix = this.getStaticScopePrefix(user);
-    const saved = { ...payload, docId, updatedAt: Date.now() };
-    localStorage.setItem(`${prefix}__anno__${docId}`, JSON.stringify(saved));
-    return { ok: true, layer: user.role, updatedAt: saved.updatedAt, summary: summarizeAnnoObj(saved) };
+    const summary = summarizeAnnoObj(payload);
+    const res = await this.rpc('ebook_save_annotations', {
+      p_token: this.getToken(),
+      p_doc_id: docId,
+      p_payload: payload,
+      p_summary: summary,
+    });
+    if (!res.ok) throw new Error(res.error || 'Cloud save failed');
+    return res;
   }
 
   async patchState(patch) {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) return null;
-      return (await res.json()).state;
-    }
-    const user = this.getStaticSession();
-    if (!user) return null;
-    const prefix = this.getStaticScopePrefix(user);
-    const cur = safeJsonParse(localStorage.getItem(`${prefix}__state`), defaultState());
-    const next = {
-      ...cur,
-      ...patch,
-      progress: { ...(cur.progress || {}), ...(patch.progress || {}) },
-      preferences: { ...(cur.preferences || {}), ...(patch.preferences || {}) },
-    };
-    localStorage.setItem(`${prefix}__state`, JSON.stringify(next));
-    return next;
+    const tok = this.getToken();
+    if (!tok) return null;
+    const res = await this.rpc('ebook_save_user_data', {
+      p_token: tok,
+      p_state_patch: patch,
+      p_study_patch: null,
+    });
+    return res.ok ? res.state : null;
   }
 
   async patchStudy(patch) {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/study', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) return null;
-      return (await res.json()).study;
-    }
-    const user = this.getStaticSession();
-    if (!user) return null;
-    const prefix = this.getStaticScopePrefix(user);
-    const cur = safeJsonParse(localStorage.getItem(`${prefix}__study`), defaultStudy());
-    const next = {
-      ...cur,
-      ...patch,
-      cardRatings: { ...(cur.cardRatings || {}), ...(patch.cardRatings || {}) },
-      customCards: Array.isArray(patch.customCards) ? patch.customCards : (cur.customCards || []),
-    };
-    localStorage.setItem(`${prefix}__study`, JSON.stringify(next));
-    return {
-      ...next,
-      teacherCards: user.role === 'teacher' ? [] : (this.staticCatalogRaw?.teacherCards || []),
-    };
+    const tok = this.getToken();
+    if (!tok) return null;
+    const res = await this.rpc('ebook_save_user_data', {
+      p_token: tok,
+      p_state_patch: null,
+      p_study_patch: patch,
+    });
+    return res.ok ? res.study : null;
+  }
+
+  async fetchClassroomAdmin() {
+    const res = await this.rpc('ebook_admin_classroom', { p_token: this.getToken() });
+    if (!res.ok) throw new Error(res.error || 'Teacher authorization required');
+    return res;
+  }
+
+  async updateClassroomSettings(domains) {
+    const res = await this.rpc('ebook_admin_update_settings', {
+      p_token: this.getToken(),
+      p_domains: domains,
+    });
+    if (!res.ok) throw new Error(res.error || 'Failed to update settings');
+    return res;
+  }
+
+  async addCoTeacher({ email, name, password }) {
+    const res = await this.rpc('ebook_admin_add_teacher', {
+      p_token: this.getToken(),
+      p_email: email,
+      p_name: name || '',
+      p_password: password,
+    });
+    if (!res.ok) throw new Error(res.error || 'Failed to add teacher');
+    return res;
+  }
+
+  async resetStudentPin(studentEmail, newPin) {
+    const res = await this.rpc('ebook_admin_reset_student_pin', {
+      p_token: this.getToken(),
+      p_student_email: studentEmail,
+      p_new_pin: newPin,
+    });
+    if (!res.ok) throw new Error(res.error || 'Failed to reset PIN');
+    return res;
   }
 
   async fetchBackup() {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/backup');
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Backup failed');
-      return json;
-    }
-    const user = this.getStaticSession();
-    if (!user) throw new Error('Sign in first to download your backup.');
-    const prefix = this.getStaticScopePrefix(user);
-    const annotations = {};
-    const annoPrefix = `${prefix}__anno__`;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(annoPrefix)) {
-        annotations[k.slice(annoPrefix.length)] = safeJsonParse(localStorage.getItem(k), null);
-      }
-    }
-    return {
-      exportedAt: new Date().toISOString(),
-      app: 'DSE_Math_EBook_Studio',
-      role: user.role,
-      email: user.email,
-      version: 2,
-      state: safeJsonParse(localStorage.getItem(`${prefix}__state`), defaultState()),
-      study: safeJsonParse(localStorage.getItem(`${prefix}__study`), defaultStudy()),
-      annotations,
-    };
+    const res = await this.rpc('ebook_get_backup', { p_token: this.getToken() });
+    if (!res.ok) throw new Error(res.error || 'Backup failed');
+    return res;
   }
 
   async restoreBackup(bundle) {
-    if (this.mode === 'server') {
-      const res = await fetch('/api/backup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bundle),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Restore failed');
-      return json;
-    }
-    const user = this.getStaticSession();
-    if (!user) throw new Error('Sign in first to restore your backup.');
-    const prefix = this.getStaticScopePrefix(user);
-    if (bundle.state) localStorage.setItem(`${prefix}__state`, JSON.stringify(bundle.state));
-    if (bundle.study) localStorage.setItem(`${prefix}__study`, JSON.stringify(bundle.study));
-    let count = 0;
-    for (const [docId, data] of Object.entries(bundle.annotations || {})) {
-      localStorage.setItem(`${prefix}__anno__${docId}`, JSON.stringify(data));
-      count++;
-    }
-    return { ok: true, restoredDocs: count };
+    const res = await this.rpc('ebook_restore_backup', {
+      p_token: this.getToken(),
+      p_bundle: bundle,
+    });
+    if (!res.ok) throw new Error(res.error || 'Restore failed');
+    return res;
   }
 }
 

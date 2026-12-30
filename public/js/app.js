@@ -245,6 +245,8 @@ const mainReader = new PdfReaderEngine({
     elPageInput.value = String(currentPage);
     elPageInput.max = String(numPages);
     elZoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    const mbPage = document.getElementById('mb-page-text');
+    if (mbPage) mbPage.textContent = `${currentPage} / ${numPages}`;
     updateBookmarkButton();
     updateFloatTurnButtons();
     buildThumbnailsSidebar();
@@ -257,6 +259,8 @@ const mainReader = new PdfReaderEngine({
   },
   onPageChange: pageNum => {
     elPageInput.value = String(pageNum);
+    const mbPage = document.getElementById('mb-page-text');
+    if (mbPage) mbPage.textContent = `${pageNum} / ${mainReader.numPages}`;
     updateBookmarkButton();
     highlightActiveThumb(pageNum);
     if (appState.currentDoc) {
@@ -455,9 +459,17 @@ function updateAuthUI() {
   setPill('btn-account-lib', 'account-label-lib');
   setPill('btn-account-reader', 'account-label-reader');
 
-  // Teacher-only Classroom Admin button (only in server mode)
+  // Cloud Sync Pill status
+  const cloudPill = document.getElementById('cloud-sync-pill');
+  if (cloudPill) {
+    const synced = backend.isCloudSynced();
+    cloudPill.textContent = synced ? '☁ Cloud Sync' : '⚠ Local Only';
+    cloudPill.classList.toggle('offline', !synced);
+  }
+
+  // Teacher-only Classroom Admin button (works on BOTH Local & GitHub Pages via Supabase Cloud!)
   const clsBtn = document.getElementById('btn-classroom-admin');
-  if (clsBtn) clsBtn.classList.toggle('hidden', !isTeacher || backend.isStatic());
+  if (clsBtn) clsBtn.classList.toggle('hidden', !isTeacher);
 
   // Teacher-only disk export & refresh visibility
   const diskExportBtn = document.getElementById('btn-export-save-disk');
@@ -468,6 +480,8 @@ function updateAuthUI() {
   if (teacherLayerToggle) {
     teacherLayerToggle.classList.toggle('hidden', isTeacher && !appState.inspectStudentEmail);
   }
+  const mmsT = document.getElementById('mms-teacher-layer');
+  if (mmsT) mmsT.classList.toggle('hidden', isTeacher && !appState.inspectStudentEmail);
 
   // Export modal Teacher Layer checkbox
   const expTRow = document.getElementById('export-teacher-layer-row');
@@ -494,7 +508,7 @@ function openAuthModal(defaultTab = 'student') {
     document.getElementById('auth-perm-summary').innerHTML = isT
       ? '<strong>Teacher Permissions:</strong> Full edit access to Master Notes visible to all students, Classroom Roster &amp; Email Policy, shared PDF publishing, and full backup/restore.'
       : '<strong>Student Permissions:</strong> View all lecture notes and Teacher Master Marks (read-only/protected). All your handwriting, highlights, math notes, sticky notes, flashcards, and XP are saved privately under your email.';
-    document.getElementById('auth-pw-section').classList.toggle('hidden', backend.isStatic());
+    document.getElementById('auth-pw-section').classList.toggle('hidden', false);
   } else {
     signedBox.classList.add('hidden');
     loginBox.classList.remove('hidden');
@@ -520,23 +534,24 @@ function switchAuthRoleTab(role) {
 }
 
 async function openClassroomAdminModal() {
-  if (appState.user?.role !== 'teacher' || backend.isStatic()) return;
+  if (appState.user?.role !== 'teacher') return;
   const modal = document.getElementById('classroom-modal');
   modal.classList.remove('hidden');
   const listEl = document.getElementById('cls-students-list');
-  listEl.innerHTML = 'Loading classroom roster...';
+  listEl.innerHTML = 'Loading classroom roster from cloud...';
 
-  const res = await fetch('/api/admin/classroom');
-  if (!res.ok) {
-    listEl.innerHTML = '<p style="color:var(--danger)">Failed to load classroom roster.</p>';
+  let data;
+  try {
+    data = await backend.fetchClassroomAdmin();
+  } catch (err) {
+    listEl.innerHTML = `<p style="color:var(--danger)">${err.message}</p>`;
     return;
   }
-  const data = await res.json();
   document.getElementById('cls-domains-input').value = (data.settings?.allowedStudentDomains || []).join(', ');
   document.getElementById('cls-student-count').textContent = String(data.students.length);
 
   if (data.students.length === 0) {
-    listEl.innerHTML = '<p style="color:var(--text-muted);font-size:13px">No students have signed in yet. Students simply enter their email to create their personal study layer.</p>';
+    listEl.innerHTML = '<p style="color:var(--text-muted);font-size:13px">No students have signed in yet. Students simply enter their email on any device to sync their personal study layer.</p>';
     return;
   }
 
@@ -559,13 +574,12 @@ async function openClassroomAdminModal() {
     row.querySelector('[data-reset-pin]').onclick = async () => {
       const np = prompt(`Enter new PIN (min 4 chars) for ${st.email}:`);
       if (!np || np.length < 4) return;
-      const r = await fetch('/api/admin/reset-student-pin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: st.email, newPin: np }),
-      });
-      if (r.ok) showToast(`Reset PIN for ${st.email}`, 'success');
-      else showToast('Failed to reset PIN', 'error');
+      try {
+        await backend.resetStudentPin(st.email, np);
+        showToast(`Reset PIN for ${st.email}`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     };
     listEl.appendChild(row);
   }
@@ -708,11 +722,12 @@ function renderRoadmapSection() {
   elRoadmapSection.innerHTML = `
     <div class="roadmap-top">
       <div class="roadmap-stats">
-        <span class="stat-pill">📚 <strong>${masteredCount}/${allCoreCh.length}</strong> Chapters Mastered</span>
-        <span class="stat-pill">✎ <strong>${annotatedCount}</strong> Annotated</span>
-        <span class="stat-pill">🃏 <strong>${cardsMastered}/${totalCards}</strong> Flashcards</span>
+        <span class="stat-pill">📚 <strong>${masteredCount}/${allCoreCh.length}</strong> Mastered</span>
+        <span class="stat-pill">✎ <strong>${annotatedCount}</strong> Marked</span>
+        <span class="stat-pill">🃏 <strong>${cardsMastered}/${totalCards}</strong> Cards</span>
         <span class="stat-pill xp-pill">⚡ <strong>${study.xp || 0}</strong> XP</span>
-        <span class="stat-pill streak-pill">🔥 <strong>${study.streak || 0}</strong> Streak</span>
+        <span class="stat-pill streak-pill">🔥 <strong>${study.streak || 0}</strong></span>
+        <button class="rm-collapse-btn" id="rm-mobile-toggle" type="button">Roadmap ▾</button>
       </div>
       <div class="roadmap-quick-labs">
         <button class="btn btn-interactive btn-xs" id="rm-launch-graph">📈 Graph Lab</button>
@@ -720,7 +735,7 @@ function renderRoadmapSection() {
         <button class="btn btn-ghost btn-xs" id="rm-launch-practice">⚡ Flashcards &amp; Quiz</button>
       </div>
     </div>
-    <div class="roadmap-tracks">
+    <div class="roadmap-tracks mobile-collapsed" id="rm-tracks-wrap">
       <div class="roadmap-track">
         <div class="roadmap-track-head">
           <span>M0 Core Curriculum Roadmap · 必修部分路線圖</span>
@@ -737,6 +752,15 @@ function renderRoadmapSection() {
       </div>
     </div>
   `;
+
+  const rmToggleBtn = elRoadmapSection.querySelector('#rm-mobile-toggle');
+  const rmTracks = elRoadmapSection.querySelector('#rm-tracks-wrap');
+  if (rmToggleBtn && rmTracks) {
+    rmToggleBtn.onclick = () => {
+      const collapsed = rmTracks.classList.toggle('mobile-collapsed');
+      rmToggleBtn.textContent = collapsed ? 'Roadmap ▾' : 'Roadmap ▴';
+    };
+  }
 
   elRoadmapSection.querySelectorAll('[data-rm-doc]').forEach(btn => {
     btn.onclick = () => {
@@ -985,6 +1009,15 @@ async function openDocument(docId, opts = {}) {
 
   elLibraryView.classList.add('hidden');
   elReaderView.classList.remove('hidden');
+
+  // Auto-collapse sidebar on tablet/phone so PDF renders full-width edge-to-edge immediately!
+  if (window.innerWidth <= 1024) {
+    elReaderSidebar.classList.add('collapsed');
+    document.getElementById('mobile-backdrop')?.classList.add('hidden');
+  }
+  if (window.innerWidth <= 768 && mainReader.viewMode === 'spread') {
+    mainReader.viewMode = 'single';
+  }
 
   elReaderChPill.textContent = doc.chapterLabel;
   elReaderChPill.style.background = appState.currentChapter?.color || 'var(--brand)';
@@ -2205,38 +2238,209 @@ function wireEvents() {
     ev.currentTarget.textContent = next ? '👨‍🏫 Teacher Marks: ON' : '👨‍🏫 Teacher Marks: OFF';
   };
 
-  // Teacher Classroom Admin handlers
+  // Teacher Classroom Admin handlers (Supabase Cloud RPC!)
   document.getElementById('btn-cls-save-settings').onclick = async () => {
     const raw = document.getElementById('cls-domains-input').value;
     const domains = raw.split(',').map(s => s.trim()).filter(Boolean);
-    const r = await fetch('/api/admin/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ allowedStudentDomains: domains }),
-    });
-    if (r.ok) showToast(domains.length ? `Restricted student emails to: ${domains.join(', ')}` : 'Any valid student email allowed!', 'success');
-    else showToast('Failed to update policy', 'error');
+    try {
+      await backend.updateClassroomSettings(domains);
+      showToast(domains.length ? `Restricted student emails to: ${domains.join(', ')}` : 'Any valid student email allowed!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   };
 
   document.getElementById('btn-cls-add-teacher').onclick = async () => {
     const email = document.getElementById('cls-new-t-email').value.trim();
     const name = document.getElementById('cls-new-t-name').value.trim();
     const password = document.getElementById('cls-new-t-pw').value;
-    const r = await fetch('/api/admin/teachers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, name, password }),
-    });
-    const j = await r.json();
-    if (r.ok) {
+    try {
+      await backend.addCoTeacher({ email, name, password });
       document.getElementById('cls-new-t-email').value = '';
       document.getElementById('cls-new-t-name').value = '';
       document.getElementById('cls-new-t-pw').value = '';
       showToast(`Added Teacher account: ${email}`, 'success');
-    } else {
-      showToast(j.error || 'Failed to add teacher', 'error');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
   };
+
+  // ==================== MOBILE / TABLET RESPONSIVE DRAWER, BOTTOM BAR & SWIPE ====================
+  const elMobileBackdrop = document.getElementById('mobile-backdrop');
+  const elMobileMoreSheet = document.getElementById('mobile-more-sheet');
+  const elAnnoToolbar = document.getElementById('anno-toolbar');
+
+  const syncMobileBackdrop = () => {
+    const isNarrow = window.innerWidth <= 1024;
+    const sidebarOpen = isNarrow && !elReaderSidebar.classList.contains('collapsed');
+    const sheetOpen = !elMobileMoreSheet.classList.contains('hidden');
+    const dockSheet = isNarrow && appState.dockOpen;
+    const splitSheet = isNarrow && appState.splitOpen;
+    elMobileBackdrop.classList.toggle('hidden', !(sidebarOpen || sheetOpen || dockSheet || splitSheet));
+  };
+
+  const closeAllMobileOverlays = () => {
+    if (window.innerWidth <= 1024) elReaderSidebar.classList.add('collapsed');
+    elMobileMoreSheet.classList.add('hidden');
+    if (window.innerWidth <= 1024 && appState.dockOpen) closeInteractiveDock();
+    if (window.innerWidth <= 1024 && appState.splitOpen) closeSplitCompanion();
+    elMobileBackdrop.classList.add('hidden');
+    document.getElementById('mb-toggle-lab')?.classList.remove('active');
+    document.getElementById('mb-toggle-sol')?.classList.remove('active');
+  };
+
+  elMobileBackdrop.onclick = closeAllMobileOverlays;
+  document.getElementById('btn-toggle-sidebar').addEventListener('click', () => setTimeout(syncMobileBackdrop, 20));
+  document.getElementById('btn-close-dock').addEventListener('click', () => {
+    document.getElementById('mb-toggle-lab')?.classList.remove('active');
+    setTimeout(syncMobileBackdrop, 20);
+  });
+  document.getElementById('btn-close-split').addEventListener('click', () => {
+    document.getElementById('mb-toggle-sol')?.classList.remove('active');
+    setTimeout(syncMobileBackdrop, 20);
+  });
+
+  // Mobile Bottom Bar buttons
+  document.getElementById('mb-prev').onclick = () => mainReader.prevPage();
+  document.getElementById('mb-next').onclick = () => mainReader.nextPage();
+  document.getElementById('mb-page-jump').onclick = () => {
+    const val = prompt(`Jump to page (1 – ${mainReader.numPages}):`, String(mainReader.currentPage));
+    const n = parseInt(val, 10);
+    if (!Number.isNaN(n)) mainReader.goToPage(n);
+  };
+  document.getElementById('mb-toggle-tools').onclick = ev => {
+    const open = elAnnoToolbar.classList.toggle('mobile-open');
+    ev.currentTarget.classList.toggle('active', open);
+    if (open && annotator.tool === 'select') selectTool('pen');
+    else if (!open) selectTool('select');
+  };
+  document.getElementById('mb-toggle-lab').onclick = ev => {
+    if (appState.dockOpen) {
+      closeInteractiveDock();
+      ev.currentTarget.classList.remove('active');
+    } else {
+      if (appState.splitOpen) closeSplitCompanion();
+      elMobileMoreSheet.classList.add('hidden');
+      openInteractiveDock(appState.activeDockTab);
+      ev.currentTarget.classList.add('active');
+      document.getElementById('mb-toggle-sol').classList.remove('active');
+    }
+    syncMobileBackdrop();
+  };
+  document.getElementById('mb-toggle-sol').onclick = async ev => {
+    if (appState.splitOpen) {
+      closeSplitCompanion();
+      ev.currentTarget.classList.remove('active');
+    } else {
+      if (appState.dockOpen) closeInteractiveDock();
+      elMobileMoreSheet.classList.add('hidden');
+      await openSplitCompanion();
+      ev.currentTarget.classList.toggle('active', appState.splitOpen);
+      document.getElementById('mb-toggle-lab').classList.remove('active');
+    }
+    syncMobileBackdrop();
+  };
+  document.getElementById('mb-toggle-more').onclick = () => {
+    const opening = elMobileMoreSheet.classList.contains('hidden');
+    elMobileMoreSheet.classList.toggle('hidden', !opening);
+    if (opening) {
+      document.getElementById('mms-mode-lbl').textContent = mainReader.viewMode === 'scroll' ? 'Switch Single' : 'Switch Scroll';
+      document.getElementById('mms-teacher-lbl').textContent = annotator.teacherLayerVisible ? 'Teacher: ON' : 'Teacher: OFF';
+      document.getElementById('mms-mastery-lbl').textContent = elMasteryBtn.textContent;
+    }
+    syncMobileBackdrop();
+  };
+  document.getElementById('btn-close-more-sheet').onclick = () => {
+    elMobileMoreSheet.classList.add('hidden');
+    syncMobileBackdrop();
+  };
+
+  // Mobile More Sheet actions
+  const closeMore = () => { elMobileMoreSheet.classList.add('hidden'); syncMobileBackdrop(); };
+  document.getElementById('mms-zoom-out').onclick = () => mainReader.setScale(mainReader.scale - 0.14, 'custom');
+  document.getElementById('mms-zoom-in').onclick = () => mainReader.setScale(mainReader.scale + 0.14, 'custom');
+  document.getElementById('mms-zoom-fit').onclick = () => { mainReader.setScale(mainReader.scale, 'fit-width'); closeMore(); };
+  document.getElementById('mms-mode-toggle').onclick = async () => {
+    const next = mainReader.viewMode === 'scroll' ? 'single' : 'scroll';
+    await mainReader.setViewMode(next);
+    updateFloatTurnButtons();
+    closeMore();
+    showToast(next === 'scroll' ? 'Continuous Scroll Mode' : 'Single Page E-Book Mode');
+  };
+  document.getElementById('mms-bookmark').onclick = () => { toggleBookmarkCurrentPage(); closeMore(); };
+  document.getElementById('mms-mastery').onclick = () => { cycleMastery(); document.getElementById('mms-mastery-lbl').textContent = elMasteryBtn.textContent; };
+  document.getElementById('mms-teacher-layer').onclick = () => {
+    document.getElementById('btn-toggle-teacher-layer').click();
+    document.getElementById('mms-teacher-lbl').textContent = annotator.teacherLayerVisible ? 'Teacher: ON' : 'Teacher: OFF';
+  };
+  document.getElementById('mms-theme').onclick = () => cycleTheme();
+  document.getElementById('mms-ruler').onclick = () => { toggleFocusRuler(); closeMore(); };
+  document.getElementById('mms-timer').onclick = () => { closeMore(); document.getElementById('timer-popover').classList.toggle('hidden'); };
+  document.getElementById('mms-export').onclick = () => { closeMore(); openExportModal(); };
+  document.getElementById('mms-sync').onclick = async () => {
+    closeMore();
+    if (appState.currentDoc) {
+      await openDocument(appState.currentDoc.id, { keepPage: mainReader.currentPage });
+      showToast('☁ Synced latest cloud notes!', 'success');
+    }
+  };
+
+  // Touch swipe left/right page turning on mobile/tablet in Read mode
+  let swipeX = 0, swipeY = 0;
+  const pdfVp = document.getElementById('pdf-viewport');
+  pdfVp.addEventListener('touchstart', ev => {
+    if (ev.touches.length !== 1 || annotator.tool !== 'select' || mainReader.viewMode === 'scroll') return;
+    swipeX = ev.touches[0].clientX;
+    swipeY = ev.touches[0].clientY;
+  }, { passive: true });
+  pdfVp.addEventListener('touchend', ev => {
+    if (!swipeX || annotator.tool !== 'select' || mainReader.viewMode === 'scroll') return;
+    const dx = ev.changedTouches[0].clientX - swipeX;
+    const dy = ev.changedTouches[0].clientY - swipeY;
+    swipeX = 0; swipeY = 0;
+    if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+      if (dx < 0) mainReader.nextPage();
+      else mainReader.prevPage();
+    }
+  }, { passive: true });
+
+  // Responsive window resize / iPad orientation change re-fit
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!elReaderView.classList.contains('hidden') && appState.currentDoc && mainReader.scaleMode !== 'custom') {
+        if (window.innerWidth <= 768 && mainReader.viewMode === 'spread') mainReader.viewMode = 'single';
+        mainReader.computeAutoScale();
+        mainReader.rebuildLayout();
+      }
+      if (appState.dockOpen && appState.activeDockTab === 'graph') graphLab.resize();
+    }, 240);
+  });
+
+  // Cross-Device Auto Re-Sync when switching back to this tab from another device!
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || appState.dirty || appState.saving) return;
+    if (!elReaderView.classList.contains('hidden') && appState.currentDoc && backend.isCloudSynced()) {
+      try {
+        const layered = await backend.loadAnnotations(appState.currentDoc.id, appState.inspectStudentEmail);
+        if (layered.mode === 'teacher') {
+          annotator.loadDocData(appState.currentDoc.id, layered.teacherData, { lockedTeacherData: null, readOnlyMode: false });
+        } else if (layered.mode === 'student') {
+          annotator.loadDocData(appState.currentDoc.id, layered.personalData, { lockedTeacherData: layered.teacherData, readOnlyMode: false });
+        } else {
+          annotator.loadDocData(appState.currentDoc.id, null, { lockedTeacherData: layered.teacherData, readOnlyMode: true });
+        }
+        for (const pNum of mainReader.getVisiblePages()) {
+          if (mainReader.pageElements.has(pNum)) {
+            annotator.renderLockedTeacherLayer(pNum);
+            annotator.redrawPage(pNum);
+            annotator.renderDomLayer(pNum);
+          }
+        }
+      } catch {}
+    }
+  });
 
   // Backup / Restore Modal
   const backupModal = document.getElementById('backup-modal');

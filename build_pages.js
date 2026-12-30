@@ -116,13 +116,9 @@ if (fs.existsSync(studyFile)) {
   } catch {}
 }
 
-// Salted SHA-256 hash for Teacher static mode verification (never stores plaintext password)
-const staticSalt = 'hkdse-studio-2026-static';
-const staticTeacherPass = process.env.TEACHER_PASSWORD || DEFAULT_TEACHER_PASS;
-const staticTeacherHash = crypto.createHash('sha256').update(`${staticSalt}:${staticTeacherPass}`).digest('hex');
-
 const staticCatalog = {
   generatedAt: Date.now(),
+  cloudSync: 'supabase',
   shelves: includedShelves,
   stats: {
     m0Chapters: includedShelves.find(s => s.id === 'm0')?.chapters.length || 0,
@@ -133,12 +129,6 @@ const staticCatalog = {
   publishedTeacherDocs,
   teacherSummaries,
   teacherCards,
-  staticTeacherAuth: {
-    email: DEFAULT_TEACHER_EMAIL,
-    name: 'Teacher (Admin)',
-    salt: staticSalt,
-    hash: staticTeacherHash,
-  },
 };
 
 fs.writeFileSync(path.join(DOCS_DIR, 'static_catalog.json'), JSON.stringify(staticCatalog, null, 2), 'utf8');

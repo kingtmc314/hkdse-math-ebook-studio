@@ -2,7 +2,7 @@
 <html lang="en" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>HKDSE Math E-Book Studio · 數學電子教科書</title>
   <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="./css/styles.css" />
@@ -48,6 +48,7 @@
           <button class="btn btn-ghost" id="btn-refresh-lib" title="Rescan folders for new PDFs">
             <span class="icon">↻</span> Rescan
           </button>
+          <span id="cloud-sync-pill" class="cloud-pill" title="Supabase Cross-Device Cloud Sync">☁ Cloud</span>
           <button class="account-pill" id="btn-account-lib" title="Sign In / Switch Role (Student Email or Teacher)">
             <span class="role-dot guest"></span>
             <span id="account-label-lib">Sign In</span>
@@ -270,6 +271,7 @@
         <!-- Resizable Split-Screen Companion Pane (Solutions / Marking Scheme) -->
         <div id="split-resizer" class="split-resizer hidden" title="Drag to resize split pane"></div>
         <section id="companion-pane" class="companion-pane hidden">
+          <div class="sheet-grabber" aria-hidden="true"></div>
           <div class="companion-header">
             <div class="companion-title-wrap">
               <span class="companion-badge">COMPANION</span>
@@ -291,6 +293,7 @@
 
         <!-- Unified Interactive Studio Dock (Graph Lab | Math Lab | Practice | Scratchpad) -->
         <aside id="interactive-dock" class="interactive-dock hidden">
+          <div class="sheet-grabber" aria-hidden="true"></div>
           <div class="dock-header">
             <div class="dock-tabs" role="tablist">
               <button class="dock-tab active" data-dock-tab="graph" title="Interactive 2D Graphing & Calculus Explorer">📈 Graph</button>
@@ -337,6 +340,45 @@
             </div>
           </div>
         </aside>
+      </div>
+
+      <!-- Mobile Dimmed Backdrop for Slide-over Sidebar / Sheets -->
+      <div id="mobile-backdrop" class="mobile-backdrop hidden"></div>
+
+      <!-- Mobile Bottom Navigation Bar (visible <= 768px) -->
+      <nav id="mobile-bottom-bar" class="mobile-bottom-bar" aria-label="Mobile reader controls">
+        <div class="mb-page-group">
+          <button class="mb-icon" id="mb-prev" title="Previous Page">◀</button>
+          <button class="mb-page-pill" id="mb-page-jump" title="Jump to Page"><span id="mb-page-text">1 / 1</span></button>
+          <button class="mb-icon" id="mb-next" title="Next Page">▶</button>
+        </div>
+        <button class="mb-btn" id="mb-toggle-tools"><span>✎</span><span>Mark</span></button>
+        <button class="mb-btn" id="mb-toggle-lab"><span>✨</span><span>Lab</span></button>
+        <button class="mb-btn" id="mb-toggle-sol"><span>⧉</span><span>Sol</span></button>
+        <button class="mb-btn" id="mb-toggle-more"><span>⋯</span><span>More</span></button>
+      </nav>
+
+      <!-- Mobile "More" Action Bottom Sheet -->
+      <div id="mobile-more-sheet" class="mobile-more-sheet hidden">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="mms-head">
+          <strong>Reader Options · 閱讀選項</strong>
+          <button class="icon-btn" id="btn-close-more-sheet">✕</button>
+        </div>
+        <div class="mms-grid">
+          <button class="mms-tile" id="mms-zoom-out"><span>−</span><small>Zoom Out</small></button>
+          <button class="mms-tile" id="mms-zoom-fit"><span>⌖</span><small>Fit Width</small></button>
+          <button class="mms-tile" id="mms-zoom-in"><span>+</span><small>Zoom In</small></button>
+          <button class="mms-tile" id="mms-mode-toggle"><span>📄</span><small id="mms-mode-lbl">Single / Scroll</small></button>
+          <button class="mms-tile" id="mms-bookmark"><span>☆</span><small>Bookmark</small></button>
+          <button class="mms-tile" id="mms-mastery"><span>✓</span><small id="mms-mastery-lbl">Mastery</small></button>
+          <button class="mms-tile" id="mms-teacher-layer"><span>👨‍🏫</span><small id="mms-teacher-lbl">Teacher: ON</small></button>
+          <button class="mms-tile" id="mms-theme"><span>◐</span><small>Theme</small></button>
+          <button class="mms-tile" id="mms-ruler"><span>📏</span><small>Focus Ruler</small></button>
+          <button class="mms-tile" id="mms-timer"><span>⏱</span><small>Exam Timer</small></button>
+          <button class="mms-tile" id="mms-sync"><span>☁</span><small>Cloud Sync</small></button>
+          <button class="mms-tile" id="mms-export"><span>⬇</span><small>Export PDF</small></button>
+        </div>
       </div>
     </div>
 

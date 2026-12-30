@@ -2724,3 +2724,470 @@ html, body {
   background: #1e3a5f;
   color: #bfdbfe;
 }
+
+/* ==================== CLOUD SYNC PILL & FULL MOBILE / TABLET / DESKTOP RESPONSIVE OVERHAUL ==================== */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--success);
+  white-space: nowrap;
+}
+.cloud-pill.offline {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet-grabber {
+  display: none;
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  margin: 8px auto 2px;
+  flex-shrink: 0;
+}
+
+.mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 18, 28, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 58;
+}
+
+/* Mobile Bottom Bar & More Sheet (hidden on desktop) */
+.mobile-bottom-bar { display: none; }
+.mobile-more-sheet { display: none; }
+
+/* Roadmap mobile collapse toggle button (hidden on desktop) */
+.rm-collapse-btn {
+  display: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* -------- TABLET BREAKPOINT (<= 1024px: iPad Portrait & Small Laptops) -------- */
+@media (max-width: 1024px) {
+  .lib-header {
+    padding: 10px 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .lib-main {
+    padding: 16px 16px 52px;
+  }
+  .bookshelf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  /* Sidebar becomes a smooth slide-over drawer on tablet & phone */
+  .reader-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(84vw, 310px);
+    z-index: 65;
+    box-shadow: 10px 0 36px rgba(0, 0, 0, 0.30);
+    transform: translateX(0);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reader-sidebar.collapsed {
+    width: min(84vw, 310px);
+    transform: translateX(-105%);
+    pointer-events: none;
+  }
+
+  /* Interactive Dock & Split Solutions become crisp rounded bottom sheets on <= 960px */
+  .split-resizer { display: none !important; }
+  .interactive-dock,
+  .companion-pane {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 70vh;
+    max-height: 78vh;
+    border-left: none;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    z-index: 64;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.28);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .interactive-dock .sheet-grabber,
+  .companion-pane .sheet-grabber {
+    display: block;
+  }
+}
+
+/* -------- PHONE BREAKPOINT (<= 768px: iPhone & Android Phones) -------- */
+@media (max-width: 768px) {
+  html, body { font-size: 14px; }
+
+  /* 1. BOOKSHELF HEADER — ultra-clean 2-row native app bar */
+  .lib-header {
+    padding: calc(8px + env(safe-area-inset-top)) 12px 10px;
+    gap: 8px;
+  }
+  .brand-emblem { width: 30px; height: 30px; }
+  .brand-emblem svg { width: 28px; height: 28px; }
+  .brand-title { font-size: 15.5px; }
+  .brand-subtitle { display: none; }
+  .lib-actions {
+    gap: 4px;
+    margin-left: auto;
+  }
+  .lib-actions .btn { padding: 6px 8px; font-size: 12px; }
+  #btn-cmd-palette-lib,
+  #btn-refresh-lib,
+  #btn-backup-modal { padding: 6px 7px; font-size: 11.5px; }
+  #theme-label-lib { display: none; }
+  .cloud-pill { display: none; }
+  .account-pill { padding: 5px 9px; font-size: 11.5px; max-width: 125px; overflow: hidden; text-overflow: ellipsis; }
+  .lib-search-wrap {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .lib-search-wrap input {
+    padding: 9px 12px 9px 34px;
+    font-size: 15px; /* Prevents iOS Safari auto-zoom on focus! */
+  }
+
+  /* 2. BOOKSHELF MAIN & COLLAPSIBLE ROADMAP */
+  .lib-main {
+    padding: 12px 12px calc(36px + env(safe-area-inset-bottom));
+  }
+  .roadmap-section {
+    padding: 12px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+  }
+  .roadmap-top {
+    gap: 8px;
+    margin-bottom: 0;
+  }
+  .roadmap-stats {
+    gap: 6px;
+    flex: 1;
+  }
+  .stat-pill {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+  .stat-pill strong { font-size: 12.5px; }
+  .roadmap-quick-labs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .roadmap-quick-labs .btn {
+    padding: 7px 4px;
+    font-size: 11.5px;
+  }
+  .rm-collapse-btn { display: inline-flex; align-items: center; gap: 4px; }
+  .roadmap-tracks {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  .roadmap-tracks.mobile-collapsed {
+    display: none;
+  }
+  .rm-tile {
+    min-width: 32px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  /* Continue Reading Horizontal Swipe Strip */
+  .continue-section { padding: 12px; margin-bottom: 14px; }
+  .continue-strip {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .continue-strip::-webkit-scrollbar { display: none; }
+  .recent-card { min-width: 240px; flex-shrink: 0; }
+
+  /* Horizontal Swipeable Shelf Tabs & Filter Pills */
+  .shelf-nav-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .shelf-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .shelf-tabs::-webkit-scrollbar { display: none; }
+  .shelf-tab {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .lib-filter-pills,
+  .strand-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .lib-filter-pills::-webkit-scrollbar,
+  .strand-bar::-webkit-scrollbar { display: none; }
+  .filter-pill, .strand-pill { flex-shrink: 0; }
+
+  /* Full-width Clean Book Cards on Phone */
+  .bookshelf-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .book-body { padding: 12px 13px; gap: 6px; }
+  .book-title-en { font-size: 15.5px; }
+  .edition-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
+    min-height: 34px;
+  }
+
+  /* 3. READER VIEW — NATIVE MOBILE E-BOOK EXPERIENCE */
+  .reader-view {
+    height: 100dvh;
+  }
+  .reader-header {
+    min-height: 48px;
+    padding: calc(4px + env(safe-area-inset-top)) 8px 4px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .rh-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px;
+  }
+  #btn-back-library span { display: none; }
+  .doc-title-block { gap: 1px; }
+  .reader-doc-title { font-size: 13px; }
+  .edition-pills { gap: 3px; }
+  .ed-pill { padding: 1px 6px; font-size: 10px; }
+
+  /* Hide desktop center/secondary controls — moved cleanly into Mobile Bottom Bar & More Sheet! */
+  .rh-center,
+  #btn-split-solutions,
+  #btn-bookmark-page,
+  #btn-mastery,
+  #btn-timer-toggle,
+  #btn-theme-reader,
+  #save-status-badge,
+  #btn-export-pdf {
+    display: none !important;
+  }
+  .rh-right {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+  #btn-account-reader { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  #btn-save-now { padding: 6px 10px; font-size: 12px; }
+
+  /* Annotation toolbar hidden by default on phone until user taps "✎ Mark" in bottom bar */
+  .anno-toolbar {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 7px 8px;
+    overflow: visible;
+  }
+  .anno-toolbar.mobile-open {
+    display: flex;
+  }
+  .tool-group {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .tool-group::-webkit-scrollbar { display: none; }
+  .tool-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 36px;
+    flex-shrink: 0;
+  }
+  .tool-options {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 6px 2px 0;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .tool-right-group {
+    margin-left: 0;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 5px;
+  }
+  #btn-interactive-dock { display: none; } /* Accessed cleanly from Bottom Bar ✨ Lab */
+
+  /* Edge-to-Edge Full-Width Textbook Page on Phone! */
+  .pdf-viewport {
+    padding: 8px 6px calc(76px + env(safe-area-inset-bottom));
+  }
+  .pages-container { gap: 12px; }
+  .float-turn { display: none !important; } /* Bottom bar + swipe handles page turns cleanly on phone */
+
+  /* Native Mobile Bottom Navigation Bar */
+  .mobile-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.10);
+  }
+  .mb-page-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2px;
+  }
+  .mb-icon {
+    width: 34px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .mb-icon:active { background: var(--bg-hover); }
+  .mb-page-pill {
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 6px;
+    height: 36px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mb-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mb-btn span:first-child { font-size: 16px; line-height: 1.1; }
+  .mb-btn.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border-color: rgba(23, 50, 79, 0.18);
+  }
+
+  /* Mobile More Action Bottom Sheet */
+  .mobile-more-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 66;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    padding: 4px 14px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.30);
+  }
+  .mobile-more-sheet .sheet-grabber { display: block; }
+  .mms-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 2px 10px;
+    font-size: 14px;
+  }
+  .mms-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .mms-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    color: var(--text-main);
+    cursor: pointer;
+    min-height: 62px;
+  }
+  .mms-tile span { font-size: 18px; line-height: 1; }
+  .mms-tile small { font-size: 10.5px; font-weight: 600; text-align: center; }
+  .mms-tile:active { background: var(--brand-soft); border-color: var(--brand); }
+
+  /* Full-screen friendly modals on phone */
+  .modal-backdrop { padding: 10px; }
+  .modal-card { max-height: 92dvh; border-radius: 14px; }
+  .modal-body { padding: 14px; }
+  .auth-form input, #math-editor-input, .gl-input { font-size: 16px; } /* Zero iOS zoom */
+  .timer-popover { right: 10px; left: 10px; width: auto; top: auto; bottom: 72px; }
+  .toast-container { bottom: 68px; right: 12px; left: 12px; }
+  .toast { text-align: center; }
+}

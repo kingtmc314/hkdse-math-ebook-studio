@@ -1,5 +1,6 @@
 {
-  "generatedAt": 1798634364920,
+  "generatedAt": 1798635381175,
+  "cloudSync": "supabase",
   "shelves": [
     {
       "id": "m0",
@@ -4446,11 +4447,5 @@
   },
   "publishedTeacherDocs": [],
   "teacherSummaries": {},
-  "teacherCards": [],
-  "staticTeacherAuth": {
-    "email": "kingsleytsemc314@gmail.com",
-    "name": "Teacher (Admin)",
-    "salt": "hkdse-studio-2026-static",
-    "hash": "ed136b93ca6e658bac0f8dad1e6775c487421bc09890a7ffaef022224aa826e8"
-  }
+  "teacherCards": []
 }

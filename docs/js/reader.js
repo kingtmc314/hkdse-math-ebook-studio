@@ -96,10 +96,13 @@ export class PdfReaderEngine {
 
   computeAutoScale() {
     if (this.scaleMode === 'custom') return this.scale;
-    const vw = Math.max(320, this.viewportEl.clientWidth - 76);
-    const vh = Math.max(320, this.viewportEl.clientHeight - 54);
+    const isMobile = window.innerWidth <= 768;
+    const hPad = isMobile ? 14 : 76;
+    const vPad = isMobile ? 24 : 54;
+    const vw = Math.max(280, this.viewportEl.clientWidth - hPad);
+    const vh = Math.max(280, this.viewportEl.clientHeight - vPad);
 
-    if (this.viewMode === 'spread') {
+    if (this.viewMode === 'spread' && !isMobile) {
       const targetW = (vw - 12) / 2;
       const byW = targetW / this.pageBaseSize.width;
       const byH = vh / this.pageBaseSize.height;
@@ -107,11 +110,11 @@ export class PdfReaderEngine {
     } else if (this.scaleMode === 'fit-page') {
       const byW = vw / this.pageBaseSize.width;
       const byH = vh / this.pageBaseSize.height;
-      this.scale = Math.max(0.45, Math.min(2.4, Math.min(byW, byH)));
+      this.scale = Math.max(0.35, Math.min(2.4, Math.min(byW, byH)));
     } else {
-      // fit-width with sensible cap so huge monitors don't blow up a single page past comfortable reading width
-      const maxReadable = Math.min(vw, 980);
-      this.scale = Math.max(0.5, Math.min(2.2, maxReadable / this.pageBaseSize.width));
+      // fit-width: full edge-to-edge on phone, comfortable max 980px on large desktop
+      const maxReadable = isMobile ? vw : Math.min(vw, 980);
+      this.scale = Math.max(0.35, Math.min(2.2, maxReadable / this.pageBaseSize.width));
     }
     return this.scale;
   }
