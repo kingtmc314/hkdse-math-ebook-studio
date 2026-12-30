@@ -1,4 +1,4 @@
-import { PdfReaderEngine, renderMathInElementSafe } from './reader.js';
+import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=3';
 import {
   AnnotationController,
   ScratchpadController,
@@ -6,12 +6,12 @@ import {
   HL_COLORS,
   STICKY_COLORS,
   STUDY_STAMPS,
-} from './annotator.js';
-import { generateAnnotatedPdfBytes } from './exporter.js';
-import { GraphLabController } from './graphlab.js';
-import { MathLabController } from './mathlab.js';
-import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js';
-import { backend } from './backend.js';
+} from './annotator.js?v=3';
+import { generateAnnotatedPdfBytes } from './exporter.js?v=3';
+import { GraphLabController } from './graphlab.js?v=3';
+import { MathLabController } from './mathlab.js?v=3';
+import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=3';
+import { backend } from './backend.js?v=3';
 
 // ==================== GLOBAL APP STATE ====================
 const appState = {
