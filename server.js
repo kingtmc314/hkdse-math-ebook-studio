@@ -188,10 +188,11 @@ function streamFileWithRange(req, res, filePath, contentType, downloadName = nul
       return;
     }
     const total = stat.size;
+    const isCodeAsset = /\.(html|css|js|mjs|json)$/i.test(filePath) && !filePath.includes('node_modules');
     const headers = {
       'Content-Type': contentType || 'application/octet-stream',
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': isCodeAsset ? 'no-cache, must-revalidate' : 'public, max-age=3600',
     };
     if (downloadName) {
       headers['Content-Disposition'] = `inline; filename*=UTF-8''${encodeURIComponent(downloadName)}`;
