@@ -1,0 +1,9 @@
+{
+  "name": "dse-math-ebook-studio",
+  "version": "1.0.0",
+  "description": "Local HKDSE Mathematics (M0 & M2) E-Book & Annotation Studio",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

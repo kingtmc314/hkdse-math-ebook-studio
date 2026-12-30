@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>HKDSE Math E-Book Studio · 數學電子教科書</title>
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- ==================== LIBRARY / BOOKSHELF VIEW ==================== -->
+    <div id="library-view" class="library-view">
+      <header class="lib-header">
+        <div class="lib-brand" id="brand-home">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <rect x="3" y="3" width="22" height="22" rx="5" fill="currentColor" opacity="0.14"/>
+              <path d="M7 7.5C7 6.67 7.67 6 8.5 6H14v16H8.5C7.67 22 7 21.33 7 20.5V7.5Z" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M21 7.5C21 6.67 20.33 6 19.5 6H14v16h5.5c.83 0 1.5-.67 1.5-1.5V7.5Z" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M10 10.5h2M10 13.5h2M16 10.5h2M16 13.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">HKDSE Math E-Book Studio</h1>
+            <p class="brand-subtitle">香港中學文憑試數學電子教科書 · M0 Core &amp; M2 Calculus</p>
+          </div>
+        </div>
+
+        <div class="lib-search-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="lib-search-input" type="search" placeholder="Search chapters, topics, Chinese titles, years (press /)" autocomplete="off" />
+        </div>
+
+        <div class="lib-actions">
+          <button class="btn btn-ghost" id="btn-cmd-palette-lib" title="Quick Command Palette (Cmd/Ctrl+K)">
+            <span class="icon">⌘K</span> Jump
+          </button>
+          <button class="btn btn-ghost" id="btn-theme-lib" title="Switch Reading Theme (Paper / Sepia / Dark)">
+            <span class="icon">◐</span> <span id="theme-label-lib">Paper</span>
+          </button>
+          <button class="btn btn-ghost hidden" id="btn-classroom-admin" title="Teacher Classroom & Permissions Manager">
+            👨‍🏫 Class
+          </button>
+          <button class="btn btn-ghost" id="btn-backup-modal" title="Backup & Restore Saved Notes">
+            <span class="icon">⇅</span> Backup
+          </button>
+          <button class="btn btn-ghost" id="btn-refresh-lib" title="Rescan folders for new PDFs">
+            <span class="icon">↻</span> Rescan
+          </button>
+          <button class="account-pill" id="btn-account-lib" title="Sign In / Switch Role (Student Email or Teacher)">
+            <span class="role-dot guest"></span>
+            <span id="account-label-lib">Sign In</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="lib-main">
+        <!-- Interactive Study Dashboard & Curriculum Roadmap -->
+        <section id="roadmap-section" class="roadmap-section"></section>
+
+        <!-- Hero & Continue Reading -->
+        <section id="continue-section" class="continue-section hidden"></section>
+
+        <!-- Library Stats + Shelf Tabs -->
+        <div class="shelf-nav-bar">
+          <div class="shelf-tabs" id="shelf-tabs" role="tablist"></div>
+          <div class="lib-filter-pills">
+            <button class="filter-pill active" data-lib-filter="all">All</button>
+            <button class="filter-pill" data-lib-filter="marked">✎ Annotated</button>
+            <button class="filter-pill" data-lib-filter="bookmarked">★ Bookmarked</button>
+            <button class="filter-pill" data-lib-filter="mastered">✓ Mastered</button>
+          </div>
+        </div>
+
+        <!-- Strand / Sub-unit filters -->
+        <div id="strand-bar" class="strand-bar"></div>
+
+        <!-- Bookshelf Grid -->
+        <div id="bookshelf-grid" class="bookshelf-grid"></div>
+
+        <!-- Saved Exports Section (shown on Saved/Exports tab) -->
+        <div id="exports-panel" class="exports-panel hidden"></div>
+      </main>
+    </div>
+
+    <!-- ==================== READER / E-TEXTBOOK VIEW ==================== -->
+    <div id="reader-view" class="reader-view hidden">
+      <!-- Top Studio Header -->
+      <header class="reader-header">
+        <div class="rh-left">
+          <button class="icon-btn" id="btn-back-library" title="Back to Bookshelf (Esc)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Library</span>
+          </button>
+          <button class="icon-btn" id="btn-toggle-sidebar" title="Toggle Table of Contents & Thumbnails">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+          <div class="doc-title-block">
+            <div class="doc-title-row">
+              <span id="reader-chapter-pill" class="chapter-pill">Ch 01</span>
+              <h2 id="reader-doc-title" class="reader-doc-title">Loading...</h2>
+            </div>
+            <div id="edition-pills" class="edition-pills"></div>
+          </div>
+        </div>
+
+        <div class="rh-center">
+          <div class="page-nav-group">
+            <button class="icon-btn" id="btn-prev-page" title="Previous Page (←)">◀</button>
+            <div class="page-jump-wrap">
+              <input id="input-page-num" type="number" min="1" value="1" aria-label="Page number" />
+              <span class="page-sep">/</span>
+              <span id="span-page-total">1</span>
+            </div>
+            <button class="icon-btn" id="btn-next-page" title="Next Page (→)">▶</button>
+          </div>
+
+          <div class="segmented" id="view-mode-group" title="Reading Layout">
+            <button class="seg-btn active" data-mode="single" title="Single Page E-Book">Single</button>
+            <button class="seg-btn" data-mode="spread" title="Two-Page Book Spread">Book 2P</button>
+            <button class="seg-btn" data-mode="scroll" title="Continuous Scroll">Scroll</button>
+          </div>
+
+          <div class="zoom-group">
+            <button class="icon-btn" id="btn-zoom-out" title="Zoom Out (-)">−</button>
+            <button class="zoom-readout" id="btn-zoom-fit" title="Click to toggle Fit Width / Fit Page">100%</button>
+            <button class="icon-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+          </div>
+        </div>
+
+        <div class="rh-right">
+          <button class="btn btn-split" id="btn-split-solutions" title="Open Solutions / Marking Scheme Side-by-Side">
+            <span>⧉</span> <span id="split-btn-label">Solutions</span>
+          </button>
+
+          <button class="icon-btn" id="btn-bookmark-page" title="Bookmark Current Page (B)">☆</button>
+
+          <button class="mastery-chip" id="btn-mastery" title="Track Chapter Mastery">Not Started</button>
+
+          <button class="icon-btn" id="btn-timer-toggle" title="Study / Exam Timer">⏱ <span id="timer-mini-display"></span></button>
+
+          <button class="icon-btn" id="btn-theme-reader" title="Reading Theme (Paper / Sepia / Dark)">◐</button>
+
+          <button class="account-pill compact" id="btn-account-reader" title="Account & Authorization Role">
+            <span class="role-dot guest"></span>
+            <span id="account-label-reader">Sign In</span>
+          </button>
+
+          <div class="save-group">
+            <span id="save-status-badge" class="save-status saved" title="Auto-saves locally to disk">✓ Saved</span>
+            <button class="btn btn-primary btn-sm" id="btn-save-now" title="Save Notes to Disk Now (Cmd/Ctrl+S)">Save</button>
+            <button class="btn btn-accent btn-sm" id="btn-export-pdf" title="Export Marked PDF or Backup">Export PDF</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- E-Textbook Annotation Toolbar -->
+      <div class="anno-toolbar" id="anno-toolbar">
+        <div class="tool-group" role="toolbar" aria-label="Annotation tools">
+          <button class="tool-btn active" data-tool="select" title="Read / Select Text & Edit Items (V)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M5 3.5L15 10.5L10.2 11.4L8.2 16L5 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span>Read</span>
+          </button>
+          <button class="tool-btn" data-tool="pen" title="Handwriting Pen — Hold Shift for straight line (P)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M13.8 3.8l2.4 2.4-9.5 9.5-3.2.8.8-3.2 9.5-9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span>Pen</span>
+          </button>
+          <button class="tool-btn" data-tool="highlighter" title="Highlighter Marker (H)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M11.5 3.5l5 5-7 7H5.5l-1-1v-4l7-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 17h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Highlight</span>
+          </button>
+          <button class="tool-btn" data-tool="eraser" title="Stroke / Object Eraser (E)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M8.5 15.5H4.5L3 14l7.5-7.5 5 5-4 4H8.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 15.5h6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Eraser</span>
+          </button>
+          <div class="tool-divider"></div>
+          <button class="tool-btn" data-tool="text" title="Text & LaTeX Math Formula Note (T)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 5.5h11M10 5.5v10M7.5 15.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Math/Text</span>
+          </button>
+          <button class="tool-btn" data-tool="sticky" title="Collapsible Sticky Note Pin (N)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 4.5h11v8l-3 3h-8v-11Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.5 12.5v3l3-3h-3Z" fill="currentColor"/></svg>
+            <span>Sticky</span>
+          </button>
+          <button class="tool-btn" data-tool="shape" title="Geometry Shapes: Line, Arrow, Box, Circle (S)">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="4.5" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.6"/><circle cx="13" cy="13" r="3.8" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span>Shapes</span>
+          </button>
+          <button class="tool-btn" data-tool="stamp" title="Study Stamps: Key Concept, Exam Trap, Mastered (M)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M10 3l2 4.2 4.6.6-3.3 3.2.8 4.6L10 13.4 5.9 15.6l.8-4.6L3.4 7.8l4.6-.6L10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Stamps</span>
+          </button>
+          <button class="tool-btn" data-tool="mask" title="Hide Answer / Self-Test Flashcard Curtain (K)">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="5" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>Mask</span>
+          </button>
+          <button class="tool-btn" data-tool="laser" title="Presentation Laser Pointer (L)">
+            <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" fill="currentColor"/><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 2.5"/></svg>
+            <span>Laser</span>
+          </button>
+        </div>
+
+        <!-- Contextual Options (colors, size, shapes, stamps) -->
+        <div class="tool-options" id="tool-options"></div>
+
+        <!-- History & Extra Study Tools -->
+        <div class="tool-right-group">
+          <button class="opt-pill active hidden" id="btn-toggle-teacher-layer" title="Show or Hide Teacher Master Notes Layer">👨‍🏫 Teacher Marks: ON</button>
+          <button class="icon-btn" id="btn-undo" title="Undo (Cmd/Ctrl+Z)" disabled>↶</button>
+          <button class="icon-btn" id="btn-redo" title="Redo (Cmd/Ctrl+Shift+Z)" disabled>↷</button>
+          <button class="icon-btn" id="btn-toggle-annotations" title="Show/Hide All Marks Layer">👁</button>
+          <button class="icon-btn" id="btn-focus-ruler" title="Reading Focus Ruler — Follows Cursor (R)">📏</button>
+          <button class="icon-btn" id="btn-clear-page" title="Clear Marks on Current Page">🗑</button>
+          <div class="tool-divider"></div>
+          <button class="btn btn-interactive btn-sm" id="btn-interactive-dock" title="Open Interactive Labs: Graph Explorer, Matrix/Vector Lab, Flashcards, Quiz & Scratchpad (I)">
+            ✨ Interactive Lab
+          </button>
+        </div>
+      </div>
+
+      <!-- Reader Body: Left Sidebar + Main Canvas + Optional Split Solutions + Optional Scratchpad -->
+      <div class="reader-body">
+        <!-- Left Sidebar Drawer -->
+        <aside id="reader-sidebar" class="reader-sidebar">
+          <div class="sidebar-tabs">
+            <button class="sb-tab active" data-sb="chapters">Chapters</button>
+            <button class="sb-tab" data-sb="thumbs">Pages</button>
+            <button class="sb-tab" data-sb="notes">Index</button>
+            <button class="sb-tab" data-sb="search">Search</button>
+          </div>
+          <div id="sb-pane-chapters" class="sb-pane active"></div>
+          <div id="sb-pane-thumbs" class="sb-pane"></div>
+          <div id="sb-pane-notes" class="sb-pane"></div>
+          <div id="sb-pane-search" class="sb-pane">
+            <div class="sb-search-box">
+              <input id="pdf-search-input" type="search" placeholder="Search text inside this PDF..." />
+              <button class="btn btn-primary btn-sm" id="btn-pdf-search">Find</button>
+            </div>
+            <div id="pdf-search-status" class="sb-search-status"></div>
+            <div id="pdf-search-results" class="sb-search-results"></div>
+          </div>
+        </aside>
+
+        <!-- Primary E-Book Stage -->
+        <section id="primary-pane" class="ebook-pane">
+          <div id="pdf-viewport" class="pdf-viewport">
+            <div id="pages-container" class="pages-container mode-single"></div>
+          </div>
+          <!-- Interactive Reading Focus Ruler Overlay -->
+          <div id="focus-ruler-overlay" class="focus-ruler-overlay hidden" aria-hidden="true">
+            <div class="focus-ruler-top"></div>
+            <div class="focus-ruler-band"></div>
+            <div class="focus-ruler-bottom"></div>
+          </div>
+          <!-- Floating Text-Selection Highlight Popover -->
+          <div id="text-hl-popover" class="text-hl-popover hidden">
+            <span class="hl-pop-label">Highlight:</span>
+            <button class="hl-dot" data-hl-color="#FFE45E" style="background:#FFE45E" title="Yellow"></button>
+            <button class="hl-dot" data-hl-color="#7EE8A8" style="background:#7EE8A8" title="Mint"></button>
+            <button class="hl-dot" data-hl-color="#7CC6FE" style="background:#7CC6FE" title="Sky"></button>
+            <button class="hl-dot" data-hl-color="#FF9EB5" style="background:#FF9EB5" title="Rose"></button>
+            <button class="hl-dot" data-hl-color="#C8A2FF" style="background:#C8A2FF" title="Lavender"></button>
+          </div>
+          <!-- Page Turn Floating Chevrons (Single & Spread mode) -->
+          <button id="float-prev" class="float-turn float-prev" title="Previous Page (←)">‹</button>
+          <button id="float-next" class="float-turn float-next" title="Next Page (→)">›</button>
+        </section>
+
+        <!-- Resizable Split-Screen Companion Pane (Solutions / Marking Scheme) -->
+        <div id="split-resizer" class="split-resizer hidden" title="Drag to resize split pane"></div>
+        <section id="companion-pane" class="companion-pane hidden">
+          <div class="companion-header">
+            <div class="companion-title-wrap">
+              <span class="companion-badge">COMPANION</span>
+              <select id="companion-doc-select" class="companion-select" aria-label="Choose companion document"></select>
+            </div>
+            <div class="companion-controls">
+              <button class="icon-btn" id="comp-prev" title="Companion Prev Page">◀</button>
+              <span id="comp-page-info" class="comp-page-info">1 / 1</span>
+              <button class="icon-btn" id="comp-next" title="Companion Next Page">▶</button>
+              <button class="icon-btn" id="comp-zoom-out" title="Zoom Out">−</button>
+              <button class="icon-btn" id="comp-zoom-in" title="Zoom In">+</button>
+              <button class="icon-btn" id="btn-close-split" title="Close Split View">✕</button>
+            </div>
+          </div>
+          <div id="companion-viewport" class="pdf-viewport companion-viewport">
+            <div id="companion-pages" class="pages-container mode-scroll"></div>
+          </div>
+        </section>
+
+        <!-- Unified Interactive Studio Dock (Graph Lab | Math Lab | Practice | Scratchpad) -->
+        <aside id="interactive-dock" class="interactive-dock hidden">
+          <div class="dock-header">
+            <div class="dock-tabs" role="tablist">
+              <button class="dock-tab active" data-dock-tab="graph" title="Interactive 2D Graphing & Calculus Explorer">📈 Graph</button>
+              <button class="dock-tab" data-dock-tab="math" title="Scientific, Quadratic, Matrix & 3D Vector Lab">🧮 Math</button>
+              <button class="dock-tab" data-dock-tab="practice" title="3D Flashcards & HKDSE Chapter Quick Drill">⚡ Practice</button>
+              <button class="dock-tab" data-dock-tab="scratchpad" title="Page Graph/Ruled Scratchpad">📐 Pad</button>
+            </div>
+            <button class="icon-btn" id="btn-close-dock" title="Close Interactive Lab">✕</button>
+          </div>
+
+          <div id="dock-pane-graph" class="dock-pane active"></div>
+          <div id="dock-pane-math" class="dock-pane"></div>
+          <div id="dock-pane-practice" class="dock-pane"></div>
+
+          <div id="dock-pane-scratchpad" class="dock-pane dock-pane-pad">
+            <div class="sp-toolbar">
+              <span id="sp-page-label" class="sp-page-chip">Page 1</span>
+              <select id="sp-bg-select" class="sp-select" title="Paper Style">
+                <option value="grid">Graph Grid 格線</option>
+                <option value="ruled">Ruled 横線</option>
+                <option value="dot">Dot Grid 點陣</option>
+                <option value="blank">Blank 空白</option>
+              </select>
+              <div class="sp-colors" id="sp-colors">
+                <button class="swatch active" data-sp-color="#17324F" style="background:#17324F"></button>
+                <button class="swatch" data-sp-color="#C81E1E" style="background:#C81E1E"></button>
+                <button class="swatch" data-sp-color="#15803D" style="background:#15803D"></button>
+                <button class="swatch" data-sp-color="#6D28D9" style="background:#6D28D9"></button>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="sp-eraser-btn">Eraser</button>
+              <button class="btn btn-ghost btn-xs" id="sp-undo-btn">↶</button>
+              <button class="btn btn-ghost btn-xs" id="sp-clear-btn">Clear</button>
+            </div>
+            <div class="sp-canvas-wrap">
+              <canvas id="scratchpad-canvas"></canvas>
+            </div>
+            <div class="sp-notes-wrap">
+              <div class="sp-notes-head">
+                <span>Quick Formula / Working Notes (supports <code>$LaTeX$</code>)</span>
+                <button class="btn btn-ghost btn-xs" id="sp-toggle-preview">Preview Math</button>
+              </div>
+              <textarea id="sp-text-notes" rows="3" placeholder="e.g. By induction, assume $P(k)$ holds..."></textarea>
+              <div id="sp-math-preview" class="sp-math-preview hidden"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ==================== SPOTLIGHT COMMAND PALETTE (Cmd/Ctrl+K) ==================== -->
+    <div id="cmd-palette-modal" class="modal-backdrop hidden">
+      <div class="cmd-palette-card">
+        <div class="cmd-input-row">
+          <span class="cmd-icon">⌘</span>
+          <input id="cmd-palette-input" type="text" placeholder="Jump to any chapter, past paper, or tool (e.g. 'Ch 16', 'Graph', 'Matrix', '2026 M2')..." autocomplete="off" />
+          <kbd class="cmd-esc">ESC</kbd>
+        </div>
+        <div id="cmd-palette-results" class="cmd-results"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MARKDOWN DOCUMENT MODAL (for Audit .md) ==================== -->
+    <div id="md-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <h3 id="md-modal-title">Document Preview</h3>
+          <button class="icon-btn" data-close-modal="md-modal">✕</button>
+        </div>
+        <div id="md-modal-body" class="modal-body md-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TEXT / MATH FORMULA EDITOR MODAL ==================== -->
+    <div id="math-editor-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="math-modal-title">Add Text / Math Formula Note</h3>
+          <button class="icon-btn" data-close-modal="math-editor-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="math-quick-bar" id="math-quick-bar">
+            <button type="button" data-insert="$\\frac{a}{b}$">a/b</button>
+            <button type="button" data-insert="$\\sqrt{x}$">√x</button>
+            <button type="button" data-insert="$x^{2}$">x²</button>
+            <button type="button" data-insert="$\\Delta = b^2 - 4ac$">Δ</button>
+            <button type="button" data-insert="$\\int_{a}^{b} f(x)\\,dx$">∫</button>
+            <button type="button" data-insert="$\\frac{dy}{dx}$">dy/dx</button>
+            <button type="button" data-insert="$\\sum_{k=1}^{n}$">Σ</button>
+            <button type="button" data-insert="$\\lim_{x \\to 0}$">lim</button>
+            <button type="button" data-insert="$\\theta$">θ</button>
+            <button type="button" data-insert="$\\pi$">π</button>
+            <button type="button" data-insert="$\\pm$">±</button>
+            <button type="button" data-insert="$\\le$">≤</button>
+            <button type="button" data-insert="$\\ge$">≥</button>
+            <button type="button" data-insert="$\\therefore$">∴</button>
+            <button type="button" data-insert="$\\overrightarrow{AB}$">vec(AB)</button>
+          </div>
+          <textarea id="math-editor-input" rows="4" placeholder="Type normal English/中文 text or wrap LaTeX in $...$ (e.g. Since $\Delta \ge 0$, two real roots)"></textarea>
+          <div class="math-editor-controls">
+            <label>Color:
+              <select id="math-editor-color">
+                <option value="#17324F">Oxford Navy</option>
+                <option value="#B91C1C">Exam Red</option>
+                <option value="#15803D">Forest Green</option>
+                <option value="#6D28D9">Royal Violet</option>
+                <option value="#111827">Ink Black</option>
+              </select>
+            </label>
+            <label>Size:
+              <select id="math-editor-size">
+                <option value="13">Small</option>
+                <option value="16" selected>Medium</option>
+                <option value="20">Large</option>
+                <option value="26">Heading</option>
+              </select>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="math-editor-bg" checked /> Soft Card Background
+            </label>
+          </div>
+          <div class="math-preview-box">
+            <div class="preview-caption">Live Preview:</div>
+            <div id="math-editor-preview" class="math-preview-render"></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-danger hidden" id="btn-math-delete">Delete Note</button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost" data-close-modal="math-editor-modal">Cancel</button>
+          <button class="btn btn-primary" id="btn-math-save">Place on Page</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== EXPORT ANNOTATED PDF MODAL ==================== -->
+    <div id="export-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Save &amp; Export Marked Notes 匯出已標註筆記</h3>
+          <button class="icon-btn" data-close-modal="export-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Your annotations are always auto-saved non-destructively to disk so original lecture PDFs stay pristine.
+            You can also burn all handwriting, highlights, math notes, stamps, and sticky notes into a standalone annotated <strong>.pdf</strong> file!
+          </p>
+          <div class="export-form">
+            <label>Export Filename:
+              <input id="export-filename" type="text" />
+            </label>
+            <label class="checkbox-inline hidden" id="export-teacher-layer-row">
+              <input type="checkbox" id="export-include-teacher" checked /> Include Teacher Master Marks (read-only layer)
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="export-include-sticky" checked /> Burn Sticky Note text callouts into PDF
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="export-include-masks" /> Include opaque Answer-Hide Masks
+            </label>
+          </div>
+          <div id="export-progress" class="export-progress hidden">
+            <div class="progress-track"><div id="export-progress-bar" class="progress-fill"></div></div>
+            <span id="export-progress-text">Preparing...</span>
+          </div>
+          <div class="export-actions-grid">
+            <button class="btn btn-primary" id="btn-export-save-disk">
+              💾 Save Annotated PDF to Studio Folder
+            </button>
+            <button class="btn btn-accent" id="btn-export-download">
+              ⬇ Download Annotated PDF
+            </button>
+            <button class="btn btn-ghost" id="btn-export-json-doc">
+              { } Download This Chapter's Annotations (.json)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== BACKUP / RESTORE MODAL ==================== -->
+    <div id="backup-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Library Backup &amp; Restore 備份與還原</h3>
+          <button class="icon-btn" data-close-modal="backup-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Download a single portable JSON snapshot of all your handwriting, highlights, bookmarks, mastery progress, and scratchpads across every chapter—or restore from a previous backup.
+          </p>
+          <div class="export-actions-grid">
+            <button class="btn btn-primary" id="btn-download-full-backup">⬇ Download Full Library Backup (.json)</button>
+            <label class="btn btn-ghost file-btn">
+              ⬆ Restore From Backup (.json)
+              <input type="file" id="input-restore-backup" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== STUDY / EXAM TIMER POPOVER ==================== -->
+    <div id="timer-popover" class="timer-popover hidden">
+      <div class="timer-head">
+        <strong>Study &amp; Exam Timer</strong>
+        <button class="icon-btn" id="btn-close-timer">✕</button>
+      </div>
+      <div id="timer-clock" class="timer-clock">25:00</div>
+      <div class="timer-presets">
+        <button class="btn btn-ghost btn-xs" data-timer-mins="25">25m Pomodoro</button>
+        <button class="btn btn-ghost btn-xs" data-timer-mins="45">45m Lesson</button>
+        <button class="btn btn-ghost btn-xs" data-timer-mins="150">150m DSE M2</button>
+        <button class="btn btn-ghost btn-xs" data-timer-mins="135">135m Core P1</button>
+      </div>
+      <div class="timer-actions">
+        <button class="btn btn-primary btn-sm" id="btn-timer-start">Start</button>
+        <button class="btn btn-ghost btn-sm" id="btn-timer-reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- ==================== ROLE AUTH / SIGN-IN MODAL ==================== -->
+    <div id="auth-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="auth-modal-title">Sign In · 登入帳戶 (Student / Teacher)</h3>
+          <button class="icon-btn" data-close-modal="auth-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <!-- Active Account Info (shown when already signed in) -->
+          <div id="auth-signed-in-box" class="auth-signed-box hidden">
+            <div class="auth-user-banner">
+              <div>
+                <div id="auth-cur-role" class="role-badge-lg">Teacher</div>
+                <div id="auth-cur-name" style="font-weight:700;font-size:15px;margin-top:4px"></div>
+                <div id="auth-cur-email" style="font-size:12.5px;color:var(--text-muted)"></div>
+              </div>
+              <button class="btn btn-danger btn-sm" id="btn-logout">Sign Out</button>
+            </div>
+            <div id="auth-perm-summary" class="auth-perm-summary"></div>
+            <div class="auth-pw-section" id="auth-pw-section">
+              <strong style="font-size:12.5px">Change Password / PIN</strong>
+              <div class="auth-form-row">
+                <input id="auth-old-pw" type="password" placeholder="Current password / PIN" />
+                <input id="auth-new-pw" type="password" placeholder="New password / PIN (min 4)" />
+                <button class="btn btn-primary btn-sm" id="btn-change-pw">Update</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Login Tabs (Student Email vs Teacher) -->
+          <div id="auth-login-box">
+            <div class="auth-role-tabs">
+              <button class="auth-tab active" data-auth-role="student">👩‍🎓 Student Email Login</button>
+              <button class="auth-tab" data-auth-role="teacher">👨‍🏫 Teacher Login</button>
+            </div>
+
+            <div id="auth-role-desc" class="auth-role-desc">
+              Sign in with your <strong>Student Email</strong> to mark up your own personal overlay layer (handwriting, highlights, flashcards &amp; saved notes). Teacher's master marks remain visible and safely read-only.
+            </div>
+
+            <form id="auth-login-form" class="auth-form">
+              <label>Email Address
+                <input id="auth-email" type="email" required placeholder="student@school.edu.hk" autocomplete="email" />
+              </label>
+              <label id="auth-name-wrap">Display Name (optional for returning students)
+                <input id="auth-name" type="text" placeholder="e.g. Chan Siu Ming (5A)" autocomplete="name" />
+              </label>
+              <label><span id="auth-pw-label">Personal PIN / Password (min 4 chars — set on first login)</span>
+                <input id="auth-password" type="password" required minlength="4" placeholder="Enter PIN or password" autocomplete="current-password" />
+              </label>
+              <div id="auth-error" class="auth-error hidden"></div>
+              <button type="submit" class="btn btn-primary" id="btn-auth-submit">Sign In as Student</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TEACHER CLASSROOM & PERMISSIONS MODAL ==================== -->
+    <div id="classroom-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <h3>👨‍🏫 Teacher Classroom &amp; Authorization Manager</h3>
+          <button class="icon-btn" data-close-modal="classroom-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="cls-grid">
+            <div class="cls-card">
+              <h4>Classroom Email Policy</h4>
+              <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px">
+                Optional: restrict student sign-ins to specific email domains (comma-separated, e.g. <code>hoyu.edu.hk</code>). Leave empty to allow any student email.
+              </p>
+              <div style="display:flex;gap:6px">
+                <input id="cls-domains-input" class="gl-input" placeholder="e.g. hoyu.edu.hk (leave blank for any email)" />
+                <button class="btn btn-primary btn-sm" id="btn-cls-save-settings">Save Policy</button>
+              </div>
+            </div>
+            <div class="cls-card">
+              <h4>Add Co-Teacher Account</h4>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <input id="cls-new-t-email" class="gl-input" type="email" placeholder="teacher@school.edu.hk" style="min-width:160px" />
+                <input id="cls-new-t-name" class="gl-input" type="text" placeholder="Name" style="width:110px;flex:0 0 auto" />
+                <input id="cls-new-t-pw" class="gl-input" type="password" placeholder="Password" style="width:110px;flex:0 0 auto" />
+                <button class="btn btn-accent btn-sm" id="btn-cls-add-teacher">+ Add Teacher</button>
+              </div>
+            </div>
+          </div>
+
+          <h4 style="margin:14px 0 8px">Registered Students (<span id="cls-student-count">0</span>)</h4>
+          <div id="cls-students-list" class="cls-students-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <!-- Local Offline Libraries -->
+  <script src="./vendor/katex/katex.min.js"></script>
+  <script src="./vendor/katex/contrib/auto-render.min.js"></script>
+  <script src="./vendor/pdf-lib/pdf-lib.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
