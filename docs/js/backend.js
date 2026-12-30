@@ -1,12 +1,21 @@
 // Cross-Device Cloud Sync Backend (Supabase Cloud + Local/Static PDF Hybrid)
 // - PDF files load automatically from Local Node Server (/api/file/:id) when on localhost,
-//   or from GitHub Pages static bundle (./library/...) when online.
+//   or from GitHub Pages static bundle (./library/...) when online, with ?v=<mtime> cache-busting.
 // - Auth (Teacher & Student Email Login), Layered Annotations, Reading Progress, Flashcards,
-//   XP/Streak, and Classroom Admin ALL sync across devices via Supabase Postgres RPCs with strict RLS!
+//   XP/Streak, Classroom Policies, and Admin Centre ALL sync across devices via Supabase RPCs!
 
 const SUPABASE_URL = 'https://mwhppdxrfekyazcliqcc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_4JXFB4YEaXuDWAQDfaDTJw_HLaTysBX';
 const LS_CLOUD_TOKEN = 'dse_cloud_token_v1';
+
+const DEFAULT_SETTINGS = {
+  allowedStudentDomains: [],
+  allowGuestViewing: true,
+  allowSelfRegistration: true,
+  announcement: '',
+  hideSolutionsForStudents: false,
+  hiddenChapters: [],
+};
 
 function summarizeAnnoObj(raw) {
   if (!raw) return null;
@@ -77,16 +86,17 @@ class StudioBackend {
   }
 
   getDocUrl(doc) {
+    const ver = doc.mtime ? `?v=${Math.round(doc.mtime)}` : '';
     if (this.fileHost === 'static') {
-      return `./library/${doc.staticRelPath.split('/').map(encodeURIComponent).join('/')}`;
+      return `./library/${doc.staticRelPath.split('/').map(encodeURIComponent).join('/')}${ver}`;
     }
-    return `/api/file/${encodeURIComponent(doc.id)}`;
+    return `/api/file/${encodeURIComponent(doc.id)}${ver}`;
   }
 
   async loadFileCatalog(refresh = false) {
     if (this.fileHost === 'server') {
       try {
-        const res = await fetch(refresh ? '/api/catalog?refresh=1' : '/api/catalog');
+        const res = await fetch(refresh ? '/api/catalog?refresh=1' : '/api/catalog', { cache: 'no-store' });
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           return await res.json();
@@ -96,7 +106,7 @@ class StudioBackend {
 
     this.fileHost = 'static';
     if (!this.staticCatalogRaw || refresh) {
-      const r = await fetch('./static_catalog.json');
+      const r = await fetch(`./static_catalog.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) throw new Error('Could not load static_catalog.json');
       this.staticCatalogRaw = await r.json();
     }
@@ -111,12 +121,10 @@ class StudioBackend {
   async fetchCatalog(refresh = false) {
     const fileCat = await this.loadFileCatalog(refresh);
 
-    // Sync user session, state, study XP/flashcards, and Teacher/Personal summaries from Supabase Cloud!
     try {
       const boot = await this.rpc('ebook_get_bootstrap', { p_token: this.getToken() });
       this.cloudReady = true;
       if (!boot.user && this.getToken()) {
-        // Stale/expired session token
         this.setToken(null);
       }
       return {
@@ -131,7 +139,7 @@ class StudioBackend {
         study: boot.study,
         teacherSummaries: boot.teacherSummaries || {},
         annotationSummaries: boot.annotationSummaries || {},
-        settings: boot.settings || { allowedStudentDomains: [], allowGuestViewing: true },
+        settings: { ...DEFAULT_SETTINGS, ...(boot.settings || {}) },
       };
     } catch (err) {
       console.warn('Supabase cloud unreachable, falling back to local cache:', err.message);
@@ -148,6 +156,7 @@ class StudioBackend {
         study: fileCat.study || { xp: 0, streak: 0, cardRatings: {}, customCards: [], teacherCards: [] },
         teacherSummaries: fileCat.teacherSummaries || {},
         annotationSummaries: fileCat.annotationSummaries || {},
+        settings: { ...DEFAULT_SETTINGS },
       };
     }
   }
@@ -228,16 +237,31 @@ class StudioBackend {
 
   async fetchClassroomAdmin() {
     const res = await this.rpc('ebook_admin_classroom', { p_token: this.getToken() });
-    if (!res.ok) throw new Error(res.error || 'Teacher authorization required');
+    if (!res.ok) throw new Error(res.error || 'Teacher / Admin authorization required');
     return res;
   }
 
   async updateClassroomSettings(domains) {
-    const res = await this.rpc('ebook_admin_update_settings', {
+    return this.updateAdminPolicy({ allowedStudentDomains: domains });
+  }
+
+  async updateAdminPolicy(patch) {
+    const res = await this.rpc('ebook_admin_update_policy', {
       p_token: this.getToken(),
-      p_domains: domains,
+      p_patch: patch,
     });
-    if (!res.ok) throw new Error(res.error || 'Failed to update settings');
+    if (!res.ok) throw new Error(res.error || 'Failed to update admin policy');
+    return res;
+  }
+
+  async runAdminAction(action, target = null, extra = {}) {
+    const res = await this.rpc('ebook_admin_action', {
+      p_token: this.getToken(),
+      p_action: action,
+      p_target: target,
+      p_extra: extra,
+    });
+    if (!res.ok) throw new Error(res.error || 'Admin action failed');
     return res;
   }
 

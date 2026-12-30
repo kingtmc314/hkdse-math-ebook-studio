@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>HKDSE Math E-Book Studio · 數學電子教科書</title>
   <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="./css/styles.css?v=3" />
+  <link rel="stylesheet" href="./css/styles.css?v=4" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -39,8 +39,8 @@
           <button class="btn btn-ghost" id="btn-theme-lib" title="Switch Reading Theme (Paper / Sepia / Dark)">
             <span class="icon">◐</span> <span id="theme-label-lib">Paper</span>
           </button>
-          <button class="btn btn-ghost hidden" id="btn-classroom-admin" title="Teacher Classroom & Permissions Manager">
-            👨‍🏫 Class
+          <button class="btn btn-admin hidden" id="btn-admin-centre" title="Admin Centre · 管理中心 (Students, Teachers, Content Visibility & Security)">
+            🛡️ Admin
           </button>
           <button class="btn btn-ghost" id="btn-backup-modal" title="Backup & Restore Saved Notes">
             <span class="icon">⇅</span> Backup
@@ -57,6 +57,23 @@
       </header>
 
       <main class="lib-main">
+        <!-- Global Classroom Announcement Banner (controlled from Admin Centre) -->
+        <div id="announcement-banner" class="announcement-banner hidden" role="status"></div>
+
+        <!-- Optional Guest Login Gate (shown only when Admin turns off Guest Viewing) -->
+        <section id="guest-gate-section" class="guest-gate hidden">
+          <div class="guest-gate-card">
+            <div class="guest-gate-icon">🔐</div>
+            <h2>Classroom Sign-In Required · 請先登入</h2>
+            <p>Your teacher has enabled private classroom access. Sign in with your <strong>Student Email</strong> or <strong>Teacher Account</strong> to browse lecture notes and sync your annotations.</p>
+            <div class="guest-gate-actions">
+              <button class="btn btn-primary" id="btn-gate-student">👩‍🎓 Student Email Sign In</button>
+              <button class="btn btn-ghost" id="btn-gate-teacher">👨‍🏫 Teacher / Admin Sign In</button>
+            </div>
+          </div>
+        </section>
+
+        <div id="lib-content-body">
         <!-- Interactive Study Dashboard & Curriculum Roadmap -->
         <section id="roadmap-section" class="roadmap-section"></section>
 
@@ -82,11 +99,23 @@
 
         <!-- Saved Exports Section (shown on Saved/Exports tab) -->
         <div id="exports-panel" class="exports-panel hidden"></div>
+        </div>
       </main>
     </div>
 
+    <!-- ==================== ADMIN CENTRE VIEW (TEACHER / ADMIN ONLY) ==================== -->
+    <div id="admin-view" class="admin-view hidden"></div>
+
     <!-- ==================== READER / E-TEXTBOOK VIEW ==================== -->
     <div id="reader-view" class="reader-view hidden">
+      <!-- Teacher Inspecting Student Notes Read-Only Banner -->
+      <div id="inspect-banner" class="inspect-banner hidden">
+        <span id="inspect-banner-text">👁 Inspecting Student Notes (Read-Only)</span>
+        <div class="inspect-banner-actions">
+          <button class="btn btn-ghost btn-xs" id="btn-inspect-back-admin">← Admin Centre</button>
+          <button class="btn btn-primary btn-xs" id="btn-inspect-exit">Exit Inspect</button>
+        </div>
+      </div>
       <!-- Top Studio Header -->
       <header class="reader-header">
         <div class="rh-left">
@@ -142,6 +171,8 @@
           <button class="icon-btn" id="btn-timer-toggle" title="Study / Exam Timer">⏱ <span id="timer-mini-display"></span></button>
 
           <button class="icon-btn" id="btn-theme-reader" title="Reading Theme (Paper / Sepia / Dark)">◐</button>
+
+          <button class="btn btn-admin btn-sm hidden" id="btn-admin-reader" title="Open Admin Centre · 管理中心">🛡️</button>
 
           <button class="account-pill compact" id="btn-account-reader" title="Account & Authorization Role">
             <span class="role-dot guest"></span>
@@ -378,6 +409,7 @@
           <button class="mms-tile" id="mms-timer"><span>⏱</span><small>Exam Timer</small></button>
           <button class="mms-tile" id="mms-sync"><span>☁</span><small>Cloud Sync</small></button>
           <button class="mms-tile" id="mms-export"><span>⬇</span><small>Export PDF</small></button>
+          <button class="mms-tile hidden" id="mms-admin"><span>🛡️</span><small>Admin Centre</small></button>
         </div>
       </div>
     </div>
@@ -611,42 +643,6 @@
       </div>
     </div>
 
-    <!-- ==================== TEACHER CLASSROOM & PERMISSIONS MODAL ==================== -->
-    <div id="classroom-modal" class="modal-backdrop hidden">
-      <div class="modal-card modal-wide">
-        <div class="modal-head">
-          <h3>👨‍🏫 Teacher Classroom &amp; Authorization Manager</h3>
-          <button class="icon-btn" data-close-modal="classroom-modal">✕</button>
-        </div>
-        <div class="modal-body">
-          <div class="cls-grid">
-            <div class="cls-card">
-              <h4>Classroom Email Policy</h4>
-              <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px">
-                Optional: restrict student sign-ins to specific email domains (comma-separated, e.g. <code>hoyu.edu.hk</code>). Leave empty to allow any student email.
-              </p>
-              <div style="display:flex;gap:6px">
-                <input id="cls-domains-input" class="gl-input" placeholder="e.g. hoyu.edu.hk (leave blank for any email)" />
-                <button class="btn btn-primary btn-sm" id="btn-cls-save-settings">Save Policy</button>
-              </div>
-            </div>
-            <div class="cls-card">
-              <h4>Add Co-Teacher Account</h4>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <input id="cls-new-t-email" class="gl-input" type="email" placeholder="teacher@school.edu.hk" style="min-width:160px" />
-                <input id="cls-new-t-name" class="gl-input" type="text" placeholder="Name" style="width:110px;flex:0 0 auto" />
-                <input id="cls-new-t-pw" class="gl-input" type="password" placeholder="Password" style="width:110px;flex:0 0 auto" />
-                <button class="btn btn-accent btn-sm" id="btn-cls-add-teacher">+ Add Teacher</button>
-              </div>
-            </div>
-          </div>
-
-          <h4 style="margin:14px 0 8px">Registered Students (<span id="cls-student-count">0</span>)</h4>
-          <div id="cls-students-list" class="cls-students-list"></div>
-        </div>
-      </div>
-    </div>
-
     <!-- Toast Notifications -->
     <div id="toast-container" class="toast-container"></div>
   </div>
@@ -655,6 +651,6 @@
   <script src="./vendor/katex/katex.min.js"></script>
   <script src="./vendor/katex/contrib/auto-render.min.js"></script>
   <script src="./vendor/pdf-lib/pdf-lib.min.js"></script>
-  <script type="module" src="./js/app.js?v=3"></script>
+  <script type="module" src="./js/app.js?v=4"></script>
 </body>
 </html>

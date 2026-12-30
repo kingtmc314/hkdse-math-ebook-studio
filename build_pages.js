@@ -16,6 +16,7 @@ const APP_DIR = __dirname;
 const DOCS_DIR = path.join(APP_DIR, 'docs');
 const SAVED_DIR = path.join(APP_DIR, 'saved_data');
 
+let updatedFiles = 0;
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
   const st = fs.statSync(src);
@@ -27,12 +28,14 @@ function copyRecursive(src, dest) {
     }
   } else if (st.isFile()) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    // Skip re-copying identical-size & mtime files for super-fast rebuilds
+    // Skip re-copying identical-size & identical-mtime files for super-fast rebuilds
     if (fs.existsSync(dest)) {
       const dst = fs.statSync(dest);
       if (dst.size === st.size && Math.abs(dst.mtimeMs - st.mtimeMs) < 1000) return;
     }
     fs.copyFileSync(src, dest);
+    try { fs.utimesSync(dest, st.atime, st.mtime); } catch {}
+    updatedFiles++;
   }
 }
 
@@ -134,4 +137,5 @@ const staticCatalog = {
 fs.writeFileSync(path.join(DOCS_DIR, 'static_catalog.json'), JSON.stringify(staticCatalog, null, 2), 'utf8');
 console.log(`✅ Built ./docs/ successfully!`);
 console.log(`   Documents bundled: ${copiedDocs} (${(totalBytes / (1024 * 1024)).toFixed(1)} MB)`);
+console.log(`   Files updated/copied this build: ${updatedFiles}`);
 console.log(`   Published Teacher Note Layers: ${publishedTeacherDocs.length}`);

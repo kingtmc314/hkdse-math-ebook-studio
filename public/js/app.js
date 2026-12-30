@@ -1,4 +1,4 @@
-import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=3';
+import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=4';
 import {
   AnnotationController,
   ScratchpadController,
@@ -6,18 +6,20 @@ import {
   HL_COLORS,
   STICKY_COLORS,
   STUDY_STAMPS,
-} from './annotator.js?v=3';
-import { generateAnnotatedPdfBytes } from './exporter.js?v=3';
-import { GraphLabController } from './graphlab.js?v=3';
-import { MathLabController } from './mathlab.js?v=3';
-import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=3';
-import { backend } from './backend.js?v=3';
+} from './annotator.js?v=4';
+import { generateAnnotatedPdfBytes } from './exporter.js?v=4';
+import { GraphLabController } from './graphlab.js?v=4';
+import { MathLabController } from './mathlab.js?v=4';
+import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=4';
+import { backend } from './backend.js?v=4';
+import { AdminCentreController } from './admin.js?v=4';
 
 // ==================== GLOBAL APP STATE ====================
 const appState = {
   catalog: null,
   user: null, // null (guest) | { email, name, role: 'teacher'|'student' }
   inspectStudentEmail: null,
+  inspectStudentName: null,
   docIndex: new Map(), // docId -> doc
   chapterIndex: new Map(), // chapterId -> chapter
   activeShelf: 'm0',
@@ -59,7 +61,12 @@ const MASTERY_LABELS = {
 
 // ==================== DOM REFS ====================
 const elLibraryView = document.getElementById('library-view');
+const elAdminView = document.getElementById('admin-view');
 const elReaderView = document.getElementById('reader-view');
+const elAnnouncementBanner = document.getElementById('announcement-banner');
+const elGuestGate = document.getElementById('guest-gate-section');
+const elLibContentBody = document.getElementById('lib-content-body');
+const elInspectBanner = document.getElementById('inspect-banner');
 const elShelfTabs = document.getElementById('shelf-tabs');
 const elStrandBar = document.getElementById('strand-bar');
 const elBookshelfGrid = document.getElementById('bookshelf-grid');
@@ -184,6 +191,127 @@ const practiceStudio = new PracticeStudioController({
   onSaveStudy: patch => saveStudyStudio(patch),
   getActiveChapter: () => appState.currentChapter,
 });
+
+const adminCentre = new AdminCentreController({
+  rootEl: elAdminView,
+  backend,
+  getCatalog: () => appState.catalog,
+  getDocById: id => appState.docIndex.get(id),
+  onSettingsUpdated: nextSettings => {
+    if (appState.catalog) {
+      appState.catalog.settings = { ...(appState.catalog.settings || {}), ...nextSettings };
+    }
+    renderAnnouncementBanner();
+  },
+  onOpenDoc: docId => {
+    appState.inspectStudentEmail = null;
+    appState.inspectStudentName = null;
+    elAdminView.classList.add('hidden');
+    openDocument(docId);
+  },
+  onInspectStudentDoc: (email, name, docId) => {
+    appState.inspectStudentEmail = email;
+    appState.inspectStudentName = name || email;
+    elAdminView.classList.add('hidden');
+    openDocument(docId);
+  },
+  onClose: () => {
+    elAdminView.classList.add('hidden');
+    elReaderView.classList.add('hidden');
+    elLibraryView.classList.remove('hidden');
+    renderLibrary();
+  },
+  showToast,
+});
+
+// ==================== ADMIN POLICY & VISIBILITY HELPERS ====================
+function getSettings() {
+  return appState.catalog?.settings || {
+    allowedStudentDomains: [],
+    allowGuestViewing: true,
+    allowSelfRegistration: true,
+    announcement: '',
+    hideSolutionsForStudents: false,
+    hiddenChapters: [],
+  };
+}
+
+function isTeacherRole() {
+  return appState.user?.role === 'teacher';
+}
+
+function isSolutionDoc(doc) {
+  return Boolean(doc && ['solutions', 'solutions_zh', 'answers'].includes(doc.role));
+}
+
+function isChapterHiddenForCurrentUser(ch) {
+  if (!ch || isTeacherRole()) return false;
+  return (getSettings().hiddenChapters || []).includes(ch.chapterId);
+}
+
+function getVisibleDocsForChapter(ch) {
+  if (!ch) return [];
+  if (!isTeacherRole() && getSettings().hideSolutionsForStudents) {
+    return ch.docs.filter(d => !isSolutionDoc(d));
+  }
+  return ch.docs;
+}
+
+function renderAnnouncementBanner() {
+  if (!elAnnouncementBanner) return;
+  const text = (getSettings().announcement || '').trim();
+  if (!text) {
+    elAnnouncementBanner.classList.add('hidden');
+    elAnnouncementBanner.innerHTML = '';
+    return;
+  }
+  try {
+    if (!isTeacherRole() && sessionStorage.getItem('dse_dismissed_ann') === text) {
+      elAnnouncementBanner.classList.add('hidden');
+      return;
+    }
+  } catch {}
+  elAnnouncementBanner.classList.remove('hidden');
+  elAnnouncementBanner.innerHTML = `
+    <div class="ann-content">
+      <span class="ann-badge">📢 NOTICE</span>
+      <span class="ann-text"></span>
+    </div>
+    <div class="ann-actions">
+      ${isTeacherRole() ? '<button class="btn btn-ghost btn-xs" id="btn-ann-edit">Edit in Admin</button>' : ''}
+      <button class="icon-btn" id="btn-ann-dismiss" title="Dismiss Notice">✕</button>
+    </div>
+  `;
+  elAnnouncementBanner.querySelector('.ann-text').textContent = text;
+  elAnnouncementBanner.querySelector('#btn-ann-edit')?.addEventListener('click', () => openAdminCentre('overview'));
+  elAnnouncementBanner.querySelector('#btn-ann-dismiss').onclick = () => {
+    try { sessionStorage.setItem('dse_dismissed_ann', text); } catch {}
+    elAnnouncementBanner.classList.add('hidden');
+  };
+}
+
+function updateInspectBanner() {
+  if (!elInspectBanner) return;
+  const active = Boolean(appState.inspectStudentEmail);
+  elInspectBanner.classList.toggle('hidden', !active);
+  if (active) {
+    document.getElementById('inspect-banner-text').textContent =
+      `👁 Inspecting Student Notes (Read-Only): ${appState.inspectStudentName || appState.inspectStudentEmail} (${appState.inspectStudentEmail})`;
+  }
+}
+
+async function openAdminCentre(tab = 'overview') {
+  if (!isTeacherRole()) {
+    showToast('Teacher / Admin authorization required to open Admin Centre.', 'error');
+    openAuthModal('teacher');
+    return;
+  }
+  if (appState.dirty && appState.currentDoc) await saveCurrentAnnotations(true);
+  if (appState.splitOpen) closeSplitCompanion();
+  elLibraryView.classList.add('hidden');
+  elReaderView.classList.add('hidden');
+  await adminCentre.open(tab);
+}
 
 async function saveStudyStudio(patch) {
   if (!appState.catalog) return;
@@ -467,9 +595,13 @@ function updateAuthUI() {
     cloudPill.classList.toggle('offline', !synced);
   }
 
-  // Teacher-only Classroom Admin button (works on BOTH Local & GitHub Pages via Supabase Cloud!)
-  const clsBtn = document.getElementById('btn-classroom-admin');
-  if (clsBtn) clsBtn.classList.toggle('hidden', !isTeacher);
+  // Teacher-only Admin Centre buttons (works on BOTH Local & GitHub Pages via Supabase Cloud!)
+  const admBtn = document.getElementById('btn-admin-centre');
+  if (admBtn) admBtn.classList.toggle('hidden', !isTeacher);
+  const admReaderBtn = document.getElementById('btn-admin-reader');
+  if (admReaderBtn) admReaderBtn.classList.toggle('hidden', !isTeacher);
+  const mmsAdmBtn = document.getElementById('mms-admin');
+  if (mmsAdmBtn) mmsAdmBtn.classList.toggle('hidden', !isTeacher);
 
   // Teacher-only disk export & refresh visibility
   const diskExportBtn = document.getElementById('btn-export-save-disk');
@@ -533,58 +665,6 @@ function switchAuthRoleTab(role) {
   document.getElementById('auth-error').classList.add('hidden');
 }
 
-async function openClassroomAdminModal() {
-  if (appState.user?.role !== 'teacher') return;
-  const modal = document.getElementById('classroom-modal');
-  modal.classList.remove('hidden');
-  const listEl = document.getElementById('cls-students-list');
-  listEl.innerHTML = 'Loading classroom roster from cloud...';
-
-  let data;
-  try {
-    data = await backend.fetchClassroomAdmin();
-  } catch (err) {
-    listEl.innerHTML = `<p style="color:var(--danger)">${err.message}</p>`;
-    return;
-  }
-  document.getElementById('cls-domains-input').value = (data.settings?.allowedStudentDomains || []).join(', ');
-  document.getElementById('cls-student-count').textContent = String(data.students.length);
-
-  if (data.students.length === 0) {
-    listEl.innerHTML = '<p style="color:var(--text-muted);font-size:13px">No students have signed in yet. Students simply enter their email on any device to sync their personal study layer.</p>';
-    return;
-  }
-
-  listEl.innerHTML = '';
-  for (const st of data.students) {
-    const row = document.createElement('div');
-    row.className = 'cls-student-row';
-    const lastSeen = st.lastLoginAt ? new Date(st.lastLoginAt).toLocaleString() : 'Never';
-    row.innerHTML = `
-      <div>
-        <div style="font-weight:700">${st.name} <span style="font-weight:400;color:var(--text-muted)">(${st.email})</span></div>
-        <div style="font-size:12px;color:var(--text-muted)">
-          ✎ ${st.totalMarks} marks across ${st.annotatedDocs} doc(s) · ⚡ ${st.xp} XP · 🔥 ${st.streak} streak · Last seen: ${lastSeen}
-        </div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-ghost btn-xs" data-reset-pin="${st.email}">Reset PIN</button>
-      </div>
-    `;
-    row.querySelector('[data-reset-pin]').onclick = async () => {
-      const np = prompt(`Enter new PIN (min 4 chars) for ${st.email}:`);
-      if (!np || np.length < 4) return;
-      try {
-        await backend.resetStudentPin(st.email, np);
-        showToast(`Reset PIN for ${st.email}`, 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    };
-    listEl.appendChild(row);
-  }
-}
-
 // ==================== LIBRARY / BOOKSHELF RENDERING ====================
 function getChapterStats(ch) {
   const summaries = appState.catalog?.annotationSummaries || {};
@@ -618,7 +698,13 @@ function getChapterStats(ch) {
 function renderContinueSection() {
   const recent = (appState.catalog?.state?.recentDocs || [])
     .map(id => appState.docIndex.get(id))
-    .filter(Boolean)
+    .filter(doc => {
+      if (!doc) return false;
+      const ch = appState.chapterIndex.get(doc.chapterId);
+      if (isChapterHiddenForCurrentUser(ch)) return false;
+      if (!isTeacherRole() && getSettings().hideSolutionsForStudents && isSolutionDoc(doc)) return false;
+      return true;
+    })
     .slice(0, 4);
 
   if (recent.length === 0) {
@@ -666,7 +752,7 @@ function renderShelfTabs() {
       id: s.id,
       label: `${s.titleEn}`,
       sub: s.titleZh,
-      count: s.chapters.length,
+      count: s.chapters.filter(c => !isChapterHiddenForCurrentUser(c)).length,
     })),
     {
       id: 'saved',
@@ -694,9 +780,11 @@ function renderRoadmapSection() {
   if (!appState.catalog || !elRoadmapSection) return;
   const m0Shelf = appState.catalog.shelves.find(s => s.id === 'm0');
   const m2Shelf = appState.catalog.shelves.find(s => s.id === 'm2');
+  const m0Chapters = (m0Shelf?.chapters || []).filter(c => !isChapterHiddenForCurrentUser(c));
+  const m2Chapters = (m2Shelf?.chapters || []).filter(c => !isChapterHiddenForCurrentUser(c));
   const study = appState.catalog.study || { xp: 0, streak: 0, quizzesSolved: 0, cardRatings: {}, customCards: [] };
 
-  const allCoreCh = [...(m0Shelf?.chapters || []), ...(m2Shelf?.chapters || [])];
+  const allCoreCh = [...m0Chapters, ...m2Chapters];
   let masteredCount = 0;
   let annotatedCount = 0;
   for (const ch of allCoreCh) {
@@ -715,7 +803,8 @@ function renderRoadmapSection() {
       st.totalMarks > 0 ? 'marked' : '',
     ].filter(Boolean).join(' ');
     const shortLbl = ch.label.replace(/^Ch\s+/i, '');
-    const primary = ch.docs.find(d => d.isPdf && d.role !== 'solutions') || ch.docs[0];
+    const visDocs = getVisibleDocsForChapter(ch);
+    const primary = visDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visDocs[0];
     return `<button class="${cls}" data-rm-doc="${primary?.id || ''}" title="${ch.label}: ${ch.titleEn} (${ch.titleZh}) — Click to study">${shortLbl}</button>`;
   }).join('');
 
@@ -739,16 +828,16 @@ function renderRoadmapSection() {
       <div class="roadmap-track">
         <div class="roadmap-track-head">
           <span>M0 Core Curriculum Roadmap · 必修部分路線圖</span>
-          <span>${m0Shelf?.chapters.length || 0} Chapters</span>
+          <span>${m0Chapters.length} Chapters</span>
         </div>
-        <div class="roadmap-tiles">${renderTiles(m0Shelf?.chapters || [])}</div>
+        <div class="roadmap-tiles">${renderTiles(m0Chapters)}</div>
       </div>
       <div class="roadmap-track">
         <div class="roadmap-track-head">
           <span>M2 Calculus &amp; Algebra Roadmap · 延伸部分單元二</span>
-          <span>${m2Shelf?.chapters.length || 0} Chapters</span>
+          <span>${m2Chapters.length} Chapters</span>
         </div>
-        <div class="roadmap-tiles">${renderTiles(m2Shelf?.chapters || [])}</div>
+        <div class="roadmap-tiles">${renderTiles(m2Chapters)}</div>
       </div>
     </div>
   `;
@@ -781,6 +870,16 @@ function renderRoadmapSection() {
 
 function renderLibrary() {
   if (!appState.catalog) return;
+  renderAnnouncementBanner();
+
+  // Enforce Guest Gate when Admin disabled Guest Read-Only Viewing
+  const guestBlocked = !appState.user && getSettings().allowGuestViewing === false;
+  if (elGuestGate && elLibContentBody) {
+    elGuestGate.classList.toggle('hidden', !guestBlocked);
+    elLibContentBody.classList.toggle('hidden', guestBlocked);
+  }
+  if (guestBlocked) return;
+
   renderRoadmapSection();
   renderContinueSection();
   renderShelfTabs();
@@ -826,6 +925,7 @@ function renderLibrary() {
   }
 
   const filtered = chapters.filter(ch => {
+    if (isChapterHiddenForCurrentUser(ch)) return false;
     if (!q && appState.activeStrand !== 'ALL' && ch.strand !== appState.activeStrand) return false;
     if (q) {
       const hay = `${ch.label} ${ch.titleEn} ${ch.titleZh} ${ch.strand} ${ch.docs.map(d => d.fileName + ' ' + d.badge).join(' ')}`.toLowerCase();
@@ -855,18 +955,24 @@ function renderChapterCards(chapters) {
 
   const summaries = appState.catalog.annotationSummaries || {};
   const teacherSums = appState.catalog.teacherSummaries || {};
-  const isTeacher = appState.user?.role === 'teacher';
+  const isTeacher = isTeacherRole();
+  const settings = getSettings();
+  const hiddenSet = new Set(settings.hiddenChapters || []);
 
   for (const ch of chapters) {
+    const visibleDocs = getVisibleDocsForChapter(ch);
+    if (visibleDocs.length === 0) continue;
     const stats = getChapterStats(ch);
     const teacherMarks = ch.docs.reduce((acc, d) => acc + (teacherSums[d.id]?.totalMarks || 0), 0);
-    const primaryDoc = ch.docs.find(d => d.isPdf && d.role !== 'solutions') || ch.docs.find(d => d.isPdf) || ch.docs[0];
-    const solutionDoc = ch.docs.find(d => d.isPdf && (d.role === 'solutions' || d.role === 'solutions_zh'));
+    const primaryDoc = visibleDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visibleDocs.find(d => d.isPdf) || visibleDocs[0];
+    const solutionDoc = visibleDocs.find(d => d.isPdf && isSolutionDoc(d));
 
     const card = document.createElement('article');
-    card.className = 'book-card';
+    card.className = `book-card${isTeacher && hiddenSet.has(ch.chapterId) ? ' admin-hidden-ch' : ''}`;
 
     const statusTags = [];
+    if (isTeacher && hiddenSet.has(ch.chapterId)) statusTags.push(`<span class="status-tag hidden-tag">🙈 Hidden from Students</span>`);
+    if (isTeacher && settings.hideSolutionsForStudents && ch.docs.some(isSolutionDoc)) statusTags.push(`<span class="status-tag hidden-tag">🔒 Sol Locked</span>`);
     if (!isTeacher && teacherMarks > 0) statusTags.push(`<span class="status-tag teacher-tag">👨‍🏫 Teacher: ${teacherMarks}</span>`);
     if (stats.totalMarks > 0) statusTags.push(`<span class="status-tag marked">✎ ${isTeacher ? 'Teacher' : 'My'} marks: ${stats.totalMarks}</span>`);
     if (stats.totalBookmarks > 0) statusTags.push(`<span class="status-tag marked">★ ${stats.totalBookmarks}</span>`);
@@ -895,7 +1001,7 @@ function renderChapterCards(chapters) {
     };
 
     const edWrap = card.querySelector('.book-editions');
-    for (const d of ch.docs) {
+    for (const d of visibleDocs) {
       const btn = document.createElement('button');
       const isMarked = Boolean(summaries[d.id]);
       btn.className = `edition-btn role-${d.role}${isMarked ? ' is-marked' : ''}`;
@@ -988,6 +1094,21 @@ function renderSavedAndExportsTab(q) {
 async function openDocument(docId, opts = {}) {
   const doc = appState.docIndex.get(docId);
   if (!doc) return;
+  const ch = appState.chapterIndex.get(doc.chapterId);
+
+  if (!appState.user && getSettings().allowGuestViewing === false) {
+    showToast('Please sign in first to access lecture notes.', 'info');
+    openAuthModal('student');
+    return;
+  }
+  if (isChapterHiddenForCurrentUser(ch)) {
+    showToast('This chapter is currently hidden by your teacher.', 'info');
+    return;
+  }
+  if (!isTeacherRole() && getSettings().hideSolutionsForStudents && isSolutionDoc(doc)) {
+    showToast('Solutions are currently locked by your teacher.', 'info');
+    return;
+  }
 
   // Flush any dirty changes before switching
   if (appState.dirty && appState.currentDoc) {
@@ -1005,10 +1126,13 @@ async function openDocument(docId, opts = {}) {
   }
 
   appState.currentDoc = doc;
-  appState.currentChapter = appState.chapterIndex.get(doc.chapterId);
+  appState.currentChapter = ch;
 
   elLibraryView.classList.add('hidden');
+  elAdminView.classList.add('hidden');
   elReaderView.classList.remove('hidden');
+  updateInspectBanner();
+  updateAuthUI();
 
   // Auto-collapse sidebar on tablet/phone so PDF renders full-width edge-to-edge immediately!
   if (window.innerWidth <= 1024) {
@@ -1149,7 +1273,7 @@ function renderSimpleMarkdown(md) {
 function renderEditionPills() {
   elEditionPills.innerHTML = '';
   if (!appState.currentChapter) return;
-  for (const d of appState.currentChapter.docs) {
+  for (const d of getVisibleDocsForChapter(appState.currentChapter)) {
     if (!d.isPdf && !d.isMarkdown) continue;
     const pill = document.createElement('button');
     pill.className = `ed-pill${d.id === appState.currentDoc?.id ? ' active' : ''}`;
@@ -1169,18 +1293,18 @@ function renderEditionPills() {
 // ==================== SPLIT-SCREEN COMPANION (SOLUTIONS / MS) ====================
 function findBestCompanionDoc() {
   if (!appState.currentChapter || !appState.currentDoc) return null;
-  const pdfs = appState.currentChapter.docs.filter(d => d.isPdf && d.id !== appState.currentDoc.id);
+  const pdfs = getVisibleDocsForChapter(appState.currentChapter).filter(d => d.isPdf && d.id !== appState.currentDoc.id);
   if (pdfs.length === 0) return null;
-  if (appState.currentDoc.role === 'solutions' || appState.currentDoc.role === 'solutions_zh') {
+  if (isSolutionDoc(appState.currentDoc)) {
     return pdfs.find(d => d.role.startsWith('notes')) || pdfs[0];
   }
-  return pdfs.find(d => d.role === 'solutions' || d.role === 'solutions_zh') || pdfs[0];
+  return pdfs.find(d => isSolutionDoc(d)) || pdfs[0];
 }
 
 function populateCompanionSelect() {
   elCompanionSelect.innerHTML = '';
   if (!appState.currentChapter) return;
-  const pdfs = appState.currentChapter.docs.filter(d => d.isPdf);
+  const pdfs = getVisibleDocsForChapter(appState.currentChapter).filter(d => d.isPdf);
   for (const d of pdfs) {
     const opt = document.createElement('option');
     opt.value = d.id;
@@ -1237,6 +1361,7 @@ function renderChaptersSidebar() {
   if (!shelf) return;
 
   for (const ch of shelf.chapters) {
+    if (isChapterHiddenForCurrentUser(ch)) continue;
     const item = document.createElement('div');
     item.className = `sb-ch-item${ch.chapterId === appState.currentChapter.chapterId ? ' active' : ''}`;
     item.innerHTML = `
@@ -1247,9 +1372,10 @@ function renderChaptersSidebar() {
       </div>
     `;
     item.onclick = () => {
-      const target = ch.docs.find(d => d.isPdf && d.role === appState.currentDoc?.role)
-        || ch.docs.find(d => d.isPdf && d.role !== 'solutions')
-        || ch.docs.find(d => d.isPdf);
+      const visDocs = getVisibleDocsForChapter(ch);
+      const target = visDocs.find(d => d.isPdf && d.role === appState.currentDoc?.role)
+        || visDocs.find(d => d.isPdf && !isSolutionDoc(d))
+        || visDocs.find(d => d.isPdf);
       if (target) openDocument(target.id);
     };
     pane.appendChild(item);
@@ -1833,10 +1959,34 @@ function wireEvents() {
   document.getElementById('btn-back-library').onclick = async () => {
     if (appState.dirty) await saveCurrentAnnotations(true);
     if (appState.splitOpen) closeSplitCompanion();
+    appState.inspectStudentEmail = null;
+    appState.inspectStudentName = null;
+    updateInspectBanner();
     elReaderView.classList.add('hidden');
     elLibraryView.classList.remove('hidden');
     renderLibrary();
   };
+
+  // Inspect Banner actions (Teacher inspecting student notes)
+  document.getElementById('btn-inspect-back-admin').onclick = () => {
+    appState.inspectStudentEmail = null;
+    appState.inspectStudentName = null;
+    updateInspectBanner();
+    openAdminCentre('students');
+  };
+  document.getElementById('btn-inspect-exit').onclick = async () => {
+    appState.inspectStudentEmail = null;
+    appState.inspectStudentName = null;
+    updateInspectBanner();
+    if (appState.currentDoc) {
+      await openDocument(appState.currentDoc.id, { keepPage: mainReader.currentPage });
+      showToast('Exited Student Inspect Mode — back to Teacher Master Layer.', 'info');
+    }
+  };
+
+  // Guest Gate Sign-In buttons
+  document.getElementById('btn-gate-student')?.addEventListener('click', () => openAuthModal('student'));
+  document.getElementById('btn-gate-teacher')?.addEventListener('click', () => openAuthModal('teacher'));
 
   // Sidebar toggle & tabs
   document.getElementById('btn-toggle-sidebar').onclick = () => {
@@ -1999,6 +2149,7 @@ function wireEvents() {
     const q = query.trim().toLowerCase();
     const inReader = !elReaderView.classList.contains('hidden');
     const quickActions = [
+      ...(isTeacherRole() ? [{ badge: 'ADMIN', title: 'Open 🛡️ Admin Centre · 管理中心', sub: 'Students, Content & Policies', run: () => openAdminCentre('overview') }] : []),
       { badge: 'LAB', title: 'Open Interactive Graph & Calculus Lab', sub: 'Plot, Sliders, Tangent, ∫', run: () => { if (inReader) openInteractiveDock('graph'); else openDocument(appState.catalog.state?.lastOpenedDocId || appState.catalog.shelves[0]?.chapters[0]?.docs[0]?.id, { openDockTab: 'graph' }); } },
       { badge: 'LAB', title: 'Open Matrix, Quadratic & 3D Vector Lab', sub: 'det, A⁻¹, AX=b, 3D Vec', run: () => { if (inReader) openInteractiveDock('math'); else openDocument(appState.catalog.state?.lastOpenedDocId || appState.catalog.shelves[1]?.chapters[10]?.docs[0]?.id || appState.catalog.shelves[0]?.chapters[0]?.docs[0]?.id, { openDockTab: 'math' }); } },
       { badge: 'STUDY', title: 'Open 3D Flashcards & HKDSE Quick Drill', sub: 'Active Recall + Quiz XP', run: () => { if (inReader) openInteractiveDock('practice'); else openDocument(appState.catalog.state?.lastOpenedDocId || appState.catalog.shelves[0]?.chapters[0]?.docs[0]?.id, { openDockTab: 'practice' }); } },
@@ -2016,9 +2167,11 @@ function wireEvents() {
     const chapterMatches = [];
     for (const s of appState.catalog?.shelves || []) {
       for (const ch of s.chapters) {
+        if (isChapterHiddenForCurrentUser(ch)) continue;
         const hay = `${ch.label} ${ch.titleEn} ${ch.titleZh} ${ch.strand}`.toLowerCase();
         if (!q || hay.includes(q)) {
-          const primary = ch.docs.find(d => d.isPdf && d.role !== 'solutions') || ch.docs[0];
+          const visDocs = getVisibleDocsForChapter(ch);
+          const primary = visDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visDocs[0];
           if (primary) {
             chapterMatches.push({
               badge: ch.label,
@@ -2162,10 +2315,11 @@ function wireEvents() {
     };
   });
 
-  // Auth, Role Switching & Classroom Admin events
+  // Auth, Role Switching & Admin Centre events
   document.getElementById('btn-account-lib').onclick = () => openAuthModal('student');
   document.getElementById('btn-account-reader').onclick = () => openAuthModal('student');
-  document.getElementById('btn-classroom-admin').onclick = openClassroomAdminModal;
+  document.getElementById('btn-admin-centre').onclick = () => openAdminCentre('overview');
+  document.getElementById('btn-admin-reader').onclick = () => openAdminCentre('overview');
 
   document.querySelectorAll('.auth-tab').forEach(btn => {
     btn.onclick = () => switchAuthRoleTab(btn.dataset.authRole);
@@ -2207,11 +2361,21 @@ function wireEvents() {
     await backend.logout();
     appState.user = null;
     appState.inspectStudentEmail = null;
+    appState.inspectStudentName = null;
+    updateInspectBanner();
     document.getElementById('auth-modal').classList.add('hidden');
+    elAdminView.classList.add('hidden');
     await fetchCatalog(false);
     if (!elReaderView.classList.contains('hidden') && appState.currentDoc) {
-      await openDocument(appState.currentDoc.id, { keepPage: mainReader.currentPage });
+      if (getSettings().allowGuestViewing === false) {
+        elReaderView.classList.add('hidden');
+        elLibraryView.classList.remove('hidden');
+        renderLibrary();
+      } else {
+        await openDocument(appState.currentDoc.id, { keepPage: mainReader.currentPage });
+      }
     } else {
+      elLibraryView.classList.remove('hidden');
       renderLibrary();
     }
     showToast('Signed out (Guest Read-Only mode)', 'info');
@@ -2236,33 +2400,6 @@ function wireEvents() {
     annotator.setTeacherLayerVisible(next);
     ev.currentTarget.classList.toggle('active', next);
     ev.currentTarget.textContent = next ? '👨‍🏫 Teacher Marks: ON' : '👨‍🏫 Teacher Marks: OFF';
-  };
-
-  // Teacher Classroom Admin handlers (Supabase Cloud RPC!)
-  document.getElementById('btn-cls-save-settings').onclick = async () => {
-    const raw = document.getElementById('cls-domains-input').value;
-    const domains = raw.split(',').map(s => s.trim()).filter(Boolean);
-    try {
-      await backend.updateClassroomSettings(domains);
-      showToast(domains.length ? `Restricted student emails to: ${domains.join(', ')}` : 'Any valid student email allowed!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  document.getElementById('btn-cls-add-teacher').onclick = async () => {
-    const email = document.getElementById('cls-new-t-email').value.trim();
-    const name = document.getElementById('cls-new-t-name').value.trim();
-    const password = document.getElementById('cls-new-t-pw').value;
-    try {
-      await backend.addCoTeacher({ email, name, password });
-      document.getElementById('cls-new-t-email').value = '';
-      document.getElementById('cls-new-t-name').value = '';
-      document.getElementById('cls-new-t-pw').value = '';
-      showToast(`Added Teacher account: ${email}`, 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
   };
 
   // ==================== MOBILE / TABLET RESPONSIVE DRAWER, BOTTOM BAR & SWIPE ====================
@@ -2377,6 +2514,7 @@ function wireEvents() {
   document.getElementById('mms-ruler').onclick = () => { toggleFocusRuler(); closeMore(); };
   document.getElementById('mms-timer').onclick = () => { closeMore(); document.getElementById('timer-popover').classList.toggle('hidden'); };
   document.getElementById('mms-export').onclick = () => { closeMore(); openExportModal(); };
+  document.getElementById('mms-admin').onclick = () => { closeMore(); openAdminCentre('overview'); };
   document.getElementById('mms-sync').onclick = async () => {
     closeMore();
     if (appState.currentDoc) {
