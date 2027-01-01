@@ -596,6 +596,20 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, exports: catalog.exports });
     }
 
+    // ==================== KINGS ACADEMY STATIC MOUNT ====================
+    if (pathname === '/kings' || pathname.startsWith('/kings/')) {
+      const rel = pathname === '/kings' || pathname === '/kings/' ? 'index.html' : pathname.slice('/kings/'.length);
+      if (/^(LaTeX|build)(\/|$)/i.test(rel)) { res.writeHead(403); res.end('Forbidden'); return; }
+      const fullPath = resolveSafeSubpath(ROOTS.kings, rel);
+      if (!fullPath) { res.writeHead(403); res.end('Forbidden'); return; }
+      let target = fullPath;
+      if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+        target = path.join(target, 'index.html');
+      }
+      const ext = path.extname(target).toLowerCase();
+      return streamFileWithRange(req, res, target, MIME[ext] || 'application/octet-stream');
+    }
+
     // ==================== VENDOR OFFLINE ASSETS ====================
     const vendorMounts = [
       ['/vendor/pdfjs/', path.join(APP_DIR, 'node_modules/pdfjs-dist/build')],

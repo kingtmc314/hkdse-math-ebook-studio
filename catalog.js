@@ -7,6 +7,7 @@ const ROOTS = {
   m2: '/Users/kingtmc/Desktop/Upgraded M2 Notes',
   m2pp: '/Users/kingtmc/Desktop/DSE M2 Past Papers',
   corepp: '/Users/kingtmc/Desktop/DSE Mock Paper 2/DSE',
+  kings: '/Users/kingtmc/Desktop/Other Topics/New Updated',
 };
 
 const M0_CHAPTER_META = {
@@ -57,6 +58,36 @@ const M2_CHAPTER_META = {
   '12_Ch12_13_Vectors': { num: 12, label: 'Ch 12–13', en: 'Vectors (2D & 3D)', zh: '向量', unit: 'Linear Algebra & Vectors', color: '#7D3C56' },
 };
 
+const KINGS_COURSE_META = {
+  '00': { num: 0, label: 'SYLLABUS', en: 'KINGS Academy Master Syllabus & Study Guide', zh: 'KINGS 數學學院總課程大綱與學習指南', strand: 'Foundations & Algebra', color: '#17324F' },
+  FND001: { num: 1, label: 'FND001', en: 'Foundations of Mathematics: Logic, Set Theory & Proof', zh: '數學基礎：邏輯、集合論與證明', strand: 'Foundations & Algebra', color: '#1B4965' },
+  ALG001: { num: 2, label: 'ALG001', en: 'College Algebra, Inequalities & Elementary Functions', zh: '大學代數、不等式與初等函數', strand: 'Foundations & Algebra', color: '#1E5B7A' },
+  NUM001: { num: 3, label: 'NUM001', en: 'Number Theory & Modern Cryptography', zh: '數論與現代密碼學', strand: 'Foundations & Algebra', color: '#283655' },
+  ALG002: { num: 4, label: 'ALG002', en: 'Linear Algebra & Matrix Analysis', zh: '線性代數與矩陣分析', strand: 'Foundations & Algebra', color: '#2A6F97' },
+  ALG003: { num: 5, label: 'ALG003', en: 'Abstract Algebra: Groups, Rings, Fields & Galois Theory', zh: '抽象代數：群、環、域與伽羅瓦理論', strand: 'Foundations & Algebra', color: '#3B5284' },
+  CALC001: { num: 10, label: 'CALC001', en: 'Single-Variable Differential Calculus & Applications', zh: '單變量微分學與應用', strand: 'Calculus & Analysis', color: '#1D7874' },
+  CALC002: { num: 11, label: 'CALC002', en: 'Single-Variable Integral Calculus & Techniques', zh: '單變量積分學與技巧', strand: 'Calculus & Analysis', color: '#1B6B68' },
+  CALC003: { num: 12, label: 'CALC003', en: 'Vectors, 3D Analytic Geometry & Vector-Valued Functions', zh: '向量、三維解析幾何與向量值函數', strand: 'Calculus & Analysis', color: '#195E5C' },
+  CALC004: { num: 13, label: 'CALC004', en: 'Partial Differentiation & Multivariable Optimization', zh: '偏微分與多變量最優化', strand: 'Calculus & Analysis', color: '#266855' },
+  CALC005: { num: 14, label: 'CALC005', en: 'Ordinary Differential Equations, Laplace & Fourier', zh: '常微分方程、拉普拉斯與傅里葉變換', strand: 'Calculus & Analysis', color: '#2C5E4F' },
+  CALC006: { num: 15, label: 'CALC006', en: 'Multiple Integrals & Further Vector Analysis', zh: '重積分與進階向量分析', strand: 'Calculus & Analysis', color: '#15504E' },
+  ANLY001: { num: 16, label: 'ANLY001', en: 'Real Analysis, Metric Spaces & Measure Theory', zh: '實分析、度量空間與測度論', strand: 'Calculus & Analysis', color: '#0F4C5C' },
+  ANLY002: { num: 17, label: 'ANLY002', en: 'Complex Analysis & Conformal Geometry', zh: '複分析與保角幾何', strand: 'Calculus & Analysis', color: '#184E77' },
+  ANLY003: { num: 18, label: 'ANLY003', en: 'Partial Differential Equations & Boundary Value Problems', zh: '偏微分方程與邊值問題', strand: 'Calculus & Analysis', color: '#1E6091' },
+  ANLY004: { num: 19, label: 'ANLY004', en: 'Functional Analysis, Hilbert Spaces & Harmonic Analysis', zh: '泛函分析、希爾伯特空間與調和分析', strand: 'Calculus & Analysis', color: '#1A759F' },
+  GEOM001: { num: 20, label: 'GEOM001', en: 'General & Algebraic Topology', zh: '一般拓撲學與代數拓撲', strand: 'Geometry & Discrete', color: '#6A4C93' },
+  GEOM002: { num: 21, label: 'GEOM002', en: 'Differential Geometry: Curvature & Manifolds', zh: '微分幾何：曲率與流形', strand: 'Geometry & Discrete', color: '#5E3A6E' },
+  DISC001: { num: 22, label: 'DISC001', en: 'Discrete Mathematics, Combinatorics & Graph Theory', zh: '離散數學、組合學與圖論', strand: 'Geometry & Discrete', color: '#7A4988' },
+  STAT001: { num: 30, label: 'STAT001', en: 'Probability Theory, Stochastic Processes & Statistics', zh: '概率論、隨機過程與統計', strand: 'Applied, Finance & AI', color: '#8C4A32' },
+  APPL001: { num: 31, label: 'APPL001', en: 'Numerical Analysis, Convex Optimization & Applied Math', zh: '數值分析與凸優化', strand: 'Applied, Finance & AI', color: '#9B5B3A' },
+  PHYS001: { num: 32, label: 'PHYS001', en: 'Mathematical & Classical Physics', zh: '數學物理與經典力學', strand: 'Applied, Finance & AI', color: '#7F4F24' },
+  ENGM001: { num: 33, label: 'ENGM001', en: 'Engineering Mechanics, Fluids & Structural Math', zh: '工程力學、流體與結構數學', strand: 'Applied, Finance & AI', color: '#6C584C' },
+  ECON001: { num: 34, label: 'ECON001', en: 'Mathematical Economics, Econometrics & Game Theory', zh: '數理經濟學、計量經濟與博弈論', strand: 'Applied, Finance & AI', color: '#B45309' },
+  FIN001: { num: 35, label: 'FIN001', en: 'Quantitative Finance & Financial Derivatives', zh: '量化金融與金融衍生品', strand: 'Applied, Finance & AI', color: '#92400E' },
+  MLDS001: { num: 36, label: 'MLDS001', en: 'Mathematics for Machine Learning & Deep Learning', zh: '機器學習與深度學習數學', strand: 'Applied, Finance & AI', color: '#4338CA' },
+  CLIM001: { num: 37, label: 'CLIM001', en: 'Climate & Environmental Modeling, Operations Research', zh: '氣候環境建模與運籌學', strand: 'Applied, Finance & AI', color: '#15803D' },
+};
+
 function makeDocId(rootKey, relPath) {
   const hash = crypto.createHash('sha1').update(`${rootKey}::${relPath}`).digest('hex').slice(0, 10);
   const clean = path.basename(relPath, path.extname(relPath))
@@ -87,6 +118,7 @@ function buildDocRecord(rootKey, relPath, meta) {
     ext,
     isPdf: ext === '.pdf',
     isMarkdown: ext === '.md',
+    isHtml: ext === '.html',
     size: st.size,
     mtime: st.mtime,
     ...meta,
@@ -621,6 +653,122 @@ function scanCorePastPapers() {
   return groups;
 }
 
+function scanKingsAcademy() {
+  const root = ROOTS.kings;
+  const chapters = [];
+  if (!fs.existsSync(root)) return chapters;
+
+  const pdfDir = path.join(root, 'PDF');
+  const sylDir = path.join(root, 'Syllabi');
+  const coursesDir = path.join(root, 'courses');
+  if (!fs.existsSync(pdfDir)) return chapters;
+
+  const pdfFiles = fs.readdirSync(pdfDir).filter(f => f.toLowerCase().endsWith('.pdf')).sort();
+  for (const pdfFile of pdfFiles) {
+    const code = pdfFile.split('_')[0];
+    const meta = KINGS_COURSE_META[code] || {
+      num: 90,
+      label: code,
+      en: pdfFile.replace(/\.pdf$/i, '').replace(/_/g, ' '),
+      zh: '',
+      strand: 'Applied, Finance & AI',
+      color: '#17324F',
+    };
+
+    const chapterId = `kings-${code.toLowerCase()}`;
+    const docs = [];
+
+    if (code === '00') {
+      if (fs.existsSync(path.join(root, 'index.html'))) {
+        docs.push(buildDocRecord('kings', 'index.html', {
+          shelf: 'kings',
+          chapterId,
+          chapterLabel: meta.label,
+          titleEn: 'KINGS Academy Interactive Portal',
+          titleZh: 'KINGS 學院互動主頁',
+          role: 'html',
+          lang: 'EN',
+          badge: '🏛 Academy Portal',
+        }));
+      }
+      if (fs.existsSync(path.join(root, 'syllabus.html'))) {
+        docs.push(buildDocRecord('kings', 'syllabus.html', {
+          shelf: 'kings',
+          chapterId,
+          chapterLabel: meta.label,
+          titleEn: meta.en,
+          titleZh: meta.zh,
+          role: 'html',
+          lang: 'EN',
+          badge: '🌐 Interactive Syllabus',
+        }));
+      }
+      docs.push(buildDocRecord('kings', path.join('PDF', pdfFile), {
+        shelf: 'kings',
+        chapterId,
+        chapterLabel: meta.label,
+        titleEn: meta.en,
+        titleZh: meta.zh,
+        role: 'notes',
+        lang: 'EN',
+        badge: '📘 Master Syllabus PDF',
+      }));
+    } else {
+      const htmlRel = path.join('courses', code, 'index.html');
+      if (fs.existsSync(path.join(root, htmlRel))) {
+        docs.push(buildDocRecord('kings', htmlRel, {
+          shelf: 'kings',
+          chapterId,
+          chapterLabel: meta.label,
+          titleEn: meta.en,
+          titleZh: meta.zh,
+          role: 'html',
+          lang: 'EN',
+          badge: '🌐 Interactive HTML',
+        }));
+      }
+      docs.push(buildDocRecord('kings', path.join('PDF', pdfFile), {
+        shelf: 'kings',
+        chapterId,
+        chapterLabel: meta.label,
+        titleEn: meta.en,
+        titleZh: meta.zh,
+        role: 'notes',
+        lang: 'EN',
+        badge: '📘 Textbook PDF',
+      }));
+      const sylFile = `${code}_Syllabus_and_Study_Guide.pdf`;
+      if (fs.existsSync(path.join(sylDir, sylFile))) {
+        docs.push(buildDocRecord('kings', path.join('Syllabi', sylFile), {
+          shelf: 'kings',
+          chapterId,
+          chapterLabel: meta.label,
+          titleEn: `${meta.en} — Syllabus`,
+          titleZh: `${meta.zh}（課程大綱）`,
+          role: 'syllabus',
+          lang: 'EN',
+          badge: '📋 Syllabus PDF',
+        }));
+      }
+    }
+
+    chapters.push({
+      chapterId,
+      shelf: 'kings',
+      num: meta.num,
+      label: meta.label,
+      titleEn: meta.en,
+      titleZh: meta.zh,
+      strand: meta.strand,
+      color: meta.color,
+      docs,
+    });
+  }
+
+  chapters.sort((a, b) => a.num - b.num);
+  return chapters;
+}
+
 function scanExports(exportsDir) {
   if (!fs.existsSync(exportsDir)) return [];
   return fs.readdirSync(exportsDir, { withFileTypes: true })
@@ -641,12 +789,13 @@ function scanExports(exportsDir) {
 function buildCatalog(exportsDir) {
   const m0Chapters = scanM0();
   const { chapters: m2Chapters, practiceGroups } = scanM2();
+  const kingsChapters = scanKingsAcademy();
   const m2PastPapers = scanM2PastPapers();
   const corePastPapers = scanCorePastPapers();
   const pastPaperGroups = [...m2PastPapers, ...corePastPapers];
 
   const allDocs = new Map();
-  for (const ch of [...m0Chapters, ...m2Chapters, ...practiceGroups, ...pastPaperGroups]) {
+  for (const ch of [...m0Chapters, ...m2Chapters, ...practiceGroups, ...kingsChapters, ...pastPaperGroups]) {
     for (const d of ch.docs) {
       allDocs.set(d.id, d);
     }
@@ -675,6 +824,13 @@ function buildCatalog(exportsDir) {
       chapters: practiceGroups,
     },
     {
+      id: 'kings',
+      titleEn: '🎓 KINGS Academy',
+      titleZh: '大學進階數學學院',
+      subtitle: '26 University & Advanced Math Courses · Interactive HTML Textbooks, PDFs & Syllabi',
+      chapters: kingsChapters,
+    },
+    {
       id: 'past-papers',
       titleEn: 'HKDSE Past Papers',
       titleZh: '歷屆文憑試試題',
@@ -691,6 +847,7 @@ function buildCatalog(exportsDir) {
     stats: {
       m0Chapters: m0Chapters.length,
       m2Chapters: m2Chapters.length,
+      kingsCourses: kingsChapters.length,
       totalDocs: allDocs.size,
       totalPdfs: Array.from(allDocs.values()).filter(d => d.isPdf).length,
     },

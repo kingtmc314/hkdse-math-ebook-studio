@@ -53,26 +53,49 @@ copyRecursive(path.join(APP_DIR, 'node_modules/pdfjs-dist/standard_fonts'), path
 copyRecursive(path.join(APP_DIR, 'node_modules/pdf-lib/dist'), path.join(DOCS_DIR, 'vendor/pdf-lib'));
 copyRecursive(path.join(APP_DIR, 'node_modules/katex/dist'), path.join(DOCS_DIR, 'vendor/katex'));
 
-// 3. Build catalog filtered to M0 + M2 + M2 Mocks & 3,000 Bank (excluding copyrighted HKEAA Past Papers)
+// 3. Build catalog filtered to M0 + M2 + M2 Mocks/3000 Bank + KINGS Academy (excluding copyrighted HKEAA Past Papers)
 const full = buildCatalog(path.join(SAVED_DIR, 'exports'));
-const includedShelves = full.shelves.filter(s => ['m0', 'm2', 'm2-practice'].includes(s.id));
+const includedShelves = full.shelves.filter(s => ['m0', 'm2', 'm2-practice', 'kings'].includes(s.id));
 
 let copiedDocs = 0;
 let totalBytes = 0;
 const validDocIds = new Set();
 
+// Copy KINGS Academy web runtime bundle once into ./docs/kings/ (excludes LaTeX/ & build/ source dirs)
+const KINGS_SRC = ROOTS.kings;
+const KINGS_DEST = path.join(DOCS_DIR, 'kings');
+if (fs.existsSync(KINGS_SRC)) {
+  for (const item of ['index.html', 'syllabus.html', 'assets', 'courses', 'PDF', 'Syllabi']) {
+    const srcItem = path.join(KINGS_SRC, item);
+    if (fs.existsSync(srcItem)) {
+      copyRecursive(srcItem, path.join(KINGS_DEST, item));
+    }
+  }
+}
+
 for (const shelf of includedShelves) {
   for (const ch of shelf.chapters) {
     for (const doc of ch.docs) {
       const src = path.join(ROOTS[doc.rootKey], doc.relPath);
-      const staticRelPath = `${doc.rootKey}/${doc.relPath.split(path.sep).join('/')}`;
-      const dest = path.join(DOCS_DIR, 'library', staticRelPath);
-      doc.staticRelPath = staticRelPath;
-      if (fs.existsSync(src)) {
-        copyRecursive(src, dest);
-        copiedDocs++;
-        totalBytes += doc.size || 0;
-        validDocIds.add(doc.id);
+      const posixRel = doc.relPath.split(path.sep).join('/');
+      if (doc.rootKey === 'kings') {
+        // KINGS Academy files already live cleanly under ./docs/kings/ so HTML relative paths & PDF reader share one copy!
+        doc.staticRelPath = posixRel;
+        if (fs.existsSync(src)) {
+          copiedDocs++;
+          totalBytes += doc.size || 0;
+          validDocIds.add(doc.id);
+        }
+      } else {
+        const staticRelPath = `${doc.rootKey}/${posixRel}`;
+        const dest = path.join(DOCS_DIR, 'library', staticRelPath);
+        doc.staticRelPath = staticRelPath;
+        if (fs.existsSync(src)) {
+          copyRecursive(src, dest);
+          copiedDocs++;
+          totalBytes += doc.size || 0;
+          validDocIds.add(doc.id);
+        }
       }
     }
   }
@@ -126,8 +149,9 @@ const staticCatalog = {
   stats: {
     m0Chapters: includedShelves.find(s => s.id === 'm0')?.chapters.length || 0,
     m2Chapters: includedShelves.find(s => s.id === 'm2')?.chapters.length || 0,
+    kingsCourses: includedShelves.find(s => s.id === 'kings')?.chapters.length || 0,
     totalDocs: copiedDocs,
-    totalPdfs: copiedDocs,
+    totalPdfs: includedShelves.reduce((a, s) => a + s.chapters.reduce((b, c) => b + c.docs.filter(d => d.isPdf).length, 0), 0),
   },
   publishedTeacherDocs,
   teacherSummaries,

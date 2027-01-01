@@ -1,0 +1,1251 @@
+/* ==========================================================================
+   KINGS Academy CALC006-Style Interactive E-Book Stylesheet
+   Matches CALC006_Multiple Integrals and Further Vector Analysis aesthetic
+   ========================================================================== */
+
+:root {
+  --kings-navy: #2F5496;
+  --kings-dark-navy: #1F3864;
+  --kings-slate: #44546A;
+  --kings-green: #70AD47;
+  --kings-green-dark: #385723;
+  --kings-magenta: #D91E85;
+  --kings-blue: #0070C0;
+  --kings-crimson: #C00000;
+  --kings-peach-fill: #F4B183;
+  --kings-peach-light: #FCE4D6;
+  --kings-peach-border: #C55A11;
+  --kings-yellow: #FFF3A1;
+  --kings-cyan: #9CE5F4;
+  --kings-def-bg: #DAE8F7;
+  --kings-def-border: #5B9BD5;
+  --kings-thm-bg: #E2EFDA;
+  --kings-thm-border: #70AD47;
+  --kings-blue-bg: #EEF4FB;
+  --kings-video-bg: #F3F6FA;
+  --bg-page: #ECEFF4;
+  --bg-paper: #FFFFFF;
+  --text-main: #1C2430;
+  --text-muted: #5A6577;
+  --border-soft: #DCE3ED;
+  --shadow-paper: 0 10px 30px rgba(31, 56, 100, 0.08);
+  --font-serif: "Times New Roman", "Georgia", "Cambria", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Menlo", "Consolas", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-serif);
+  color: var(--text-main);
+  background: var(--bg-page);
+  line-height: 1.72;
+  font-size: 19px;
+}
+
+.katex { font-size: 1.12em; }
+.katex-display { margin: 0.9em 0; }
+
+/* --- Top Navigation Bar --- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--kings-slate);
+  padding: 0.55rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--font-sans);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.topbar-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.topbar-badge {
+  background: var(--kings-slate);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.topbar-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--kings-dark-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tb-btn {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.36rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  background: #fff;
+  color: var(--kings-dark-navy);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: all 0.15s ease;
+}
+
+.tb-btn:hover {
+  background: var(--kings-blue-bg);
+  border-color: var(--kings-def-border);
+}
+
+.tb-btn.active {
+  background: var(--kings-navy);
+  color: #fff;
+  border-color: var(--kings-navy);
+}
+
+.tb-btn.primary {
+  background: var(--kings-green);
+  color: #fff;
+  border-color: var(--kings-green);
+}
+
+.tb-btn.primary:hover {
+  background: var(--kings-green-dark);
+}
+
+/* --- Main Layout (Sidebar TOC + CALC006 Textbook Page) --- */
+.ebook-shell {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: calc(100vh - 54px);
+}
+
+.sidebar {
+  position: sticky;
+  top: 54px;
+  height: calc(100vh - 54px);
+  overflow-y: auto;
+  background: #F8FAFC;
+  border-right: 1px solid var(--border-soft);
+  padding: 1rem 0.9rem 2rem;
+  font-family: var(--font-sans);
+}
+
+.sidebar-search {
+  width: 100%;
+  padding: 0.48rem 0.7rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+  font-family: var(--font-sans);
+}
+
+.progress-card {
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
+}
+
+.progress-bar-track {
+  height: 7px;
+  background: #E5EBF2;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--kings-navy), var(--kings-green));
+  transition: width 0.25s ease;
+}
+
+.toc-heading {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin: 0.9rem 0 0.4rem 0.2rem;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc-chapter > a {
+  display: block;
+  padding: 0.38rem 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--kings-dark-navy);
+  text-decoration: none;
+  border-radius: 5px;
+}
+
+.toc-chapter > a:hover,
+.toc-chapter > a.active {
+  background: var(--kings-def-bg);
+  color: var(--kings-navy);
+}
+
+.toc-sublist {
+  list-style: none;
+  padding-left: 0.9rem;
+  margin: 0.1rem 0 0.35rem;
+}
+
+.toc-sublist a {
+  display: block;
+  padding: 0.22rem 0.5rem;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.toc-sublist a:hover {
+  color: var(--kings-navy);
+  background: #EDF2F8;
+}
+
+/* --- Paper Content Container --- */
+.paper-wrap {
+  padding: 1.5rem 2rem 4rem;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page-sheet {
+  background: var(--bg-paper);
+  border-radius: 8px;
+  box-shadow: var(--shadow-paper);
+  padding: 2.3rem 2.7rem;
+  margin-bottom: 1.8rem;
+  border: 1px solid var(--border-soft);
+  position: relative;
+}
+
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #EDF1F6;
+  padding-bottom: 0.55rem;
+  margin-bottom: 1.4rem;
+}
+
+.sheet-header-meta {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sheet-header img {
+  height: 24px;
+}
+
+/* --- CALC006 Cover Banner --- */
+.calc006-cover {
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-paper);
+  margin-bottom: 1.8rem;
+  border: 1px solid var(--border-soft);
+}
+
+.cover-top-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.8rem;
+  background: #fff;
+}
+
+.cover-top-brand img { height: 34px; }
+
+.cover-hero-canvas {
+  background: linear-gradient(135deg, #F4F7FB 0%, #E7EEF8 100%);
+  padding: 1.4rem 1.8rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+  border-top: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.cover-hero-canvas svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 250px;
+}
+
+.cover-slate-band {
+  background: var(--kings-slate);
+  color: #fff;
+  padding: 2rem 2.2rem;
+  font-family: var(--font-sans);
+}
+
+.cover-slate-band h1 {
+  margin: 0 0 0.45rem;
+  font-size: 2.05rem;
+  line-height: 1.18;
+  font-weight: 800;
+}
+
+.cover-subtitle {
+  margin: 0 0 1.1rem;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 1.03rem;
+}
+
+.cover-code {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cover-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.cover-meta-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 99px;
+  padding: 0.2rem 0.72rem;
+  font-size: 0.78rem;
+  color: #fff;
+}
+
+.cover-green-bar {
+  background: var(--kings-green);
+  color: #fff;
+  padding: 0.72rem 2.2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+/* --- Chapter & Section Typography (CALC006 Navy Serif) --- */
+.chapter-title {
+  color: var(--kings-navy);
+  font-size: 2.05rem;
+  font-weight: 700;
+  margin: 0 0 0.95rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 2px solid rgba(47, 84, 150, 0.28);
+}
+
+.section-title {
+  color: var(--kings-navy);
+  font-size: 1.52rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.7rem;
+}
+
+.subsection-title {
+  color: var(--kings-dark-navy);
+  font-size: 1.24rem;
+  font-weight: 700;
+  margin: 1.3rem 0 0.5rem;
+}
+
+.kterm {
+  color: var(--kings-crimson);
+  font-weight: 700;
+}
+
+.khint {
+  color: var(--kings-crimson);
+  font-family: var(--font-sans);
+  font-size: 0.88em;
+  margin-left: 0.45rem;
+}
+
+.kxref {
+  color: var(--kings-crimson);
+  font-weight: 700;
+  font-size: 0.92em;
+}
+
+/* --- Video-Initiated Chapter Launchpad --- */
+.video-launchpad {
+  background: var(--kings-video-bg);
+  border: 1px solid #CFD9E6;
+  border-left: 5px solid var(--kings-slate);
+  border-radius: 7px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0 1.5rem;
+  font-family: var(--font-sans);
+}
+
+.video-launchpad-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.video-tag {
+  background: var(--kings-slate);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.22rem 0.62rem;
+  border-radius: 4px;
+}
+
+.video-hook {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.92rem;
+  color: var(--text-main);
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.video-card {
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 0.62rem 0.78rem;
+  text-decoration: none;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.video-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--kings-blue);
+}
+
+.video-card-src {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--kings-blue);
+  text-transform: uppercase;
+}
+
+.video-card-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--kings-dark-navy);
+}
+
+.video-card-note {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+.video-script-details {
+  background: #fff;
+  border: 1px dashed #B9C8DC;
+  border-radius: 6px;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.video-script-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--kings-navy);
+}
+
+.script-beats {
+  margin: 0.6rem 0 0.2rem;
+  padding-left: 1.1rem;
+}
+
+.script-beats li {
+  margin-bottom: 0.35rem;
+}
+
+/* --- CALC006 Rounded Badge Definition & Theorem Boxes --- */
+.calc-def-box {
+  position: relative;
+  border-top: 2px solid var(--kings-def-border);
+  border-bottom: 1px solid #DCE7F5;
+  padding: 1.15rem 0.75rem 0.8rem;
+  margin: 1.5rem 0 1.25rem;
+  background: #FAFCFF;
+}
+
+.calc-def-badge {
+  position: absolute;
+  top: -14px;
+  left: 8px;
+  background: var(--kings-def-bg);
+  border: 1.3px solid var(--kings-def-border);
+  color: var(--kings-dark-navy);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.16rem 0.85rem;
+  border-radius: 99px;
+}
+
+.calc-thm-box {
+  position: relative;
+  border-top: 2px solid var(--kings-thm-border);
+  border-left: 4px solid var(--kings-thm-border);
+  border-bottom: 1px solid #D5E8CA;
+  padding: 1.2rem 1rem 0.85rem;
+  margin: 1.55rem 0 1.25rem;
+  background: #F7FBF4;
+}
+
+.calc-thm-badge {
+  position: absolute;
+  top: -14px;
+  left: 8px;
+  background: var(--kings-thm-bg);
+  border: 1.3px solid var(--kings-thm-border);
+  color: var(--kings-green-dark);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.16rem 0.9rem;
+  border-radius: 99px;
+}
+
+.proof-block {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed #BFD8B1;
+  font-size: 0.96rem;
+}
+
+.proof-label {
+  font-weight: 700;
+  font-style: italic;
+  color: var(--kings-dark-navy);
+}
+
+.qed {
+  float: right;
+  color: var(--kings-dark-navy);
+}
+
+/* --- Highlighted Key Equations + Flush-Right Magenta Eq. (X.Y) --- */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.85rem 0;
+  flex-wrap: wrap;
+}
+
+.eq-body {
+  flex: 1;
+  text-align: center;
+  overflow-x: auto;
+  padding: 0.35rem 0.5rem;
+}
+
+.eq-row.highlighted .eq-body-inner {
+  display: inline-block;
+  background: var(--kings-yellow);
+  padding: 0.38rem 0.85rem;
+  border-radius: 4px;
+}
+
+.eq-row.cyan .eq-body-inner {
+  display: inline-block;
+  background: var(--kings-cyan);
+  padding: 0.3rem 0.75rem;
+  border-radius: 4px;
+}
+
+.eq-tag {
+  color: var(--kings-magenta);
+  font-weight: 700;
+  font-style: italic;
+  white-space: nowrap;
+  font-size: 0.96rem;
+}
+
+/* --- Worked Example + Right-Margin Peach Technique Pills --- */
+.worked-example {
+  margin: 1.55rem 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid #E5EBF3;
+  border-radius: 8px;
+  background: #FFFDFC;
+}
+
+.example-head {
+  margin-bottom: 0.65rem;
+}
+
+.example-label {
+  color: var(--kings-magenta);
+  font-weight: 700;
+  margin-right: 0.55rem;
+}
+
+.solution-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.solution-label {
+  color: var(--kings-blue);
+  font-weight: 700;
+}
+
+.step-controls {
+  display: none;
+  gap: 0.4rem;
+  font-family: var(--font-sans);
+}
+
+body.guided-mode .step-controls {
+  display: flex;
+}
+
+.step-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.35rem 0.4rem 0.35rem 1.1rem;
+  border-left: 2px solid transparent;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.step-row:hover {
+  background: #F8FAFD;
+  border-left-color: var(--kings-def-border);
+}
+
+body.guided-mode .step-row.hidden-step {
+  display: none;
+}
+
+.step-math {
+  overflow-x: auto;
+}
+
+/* Official CALC006 Warm Peach Oval Technique Pill */
+.tech-pill {
+  display: inline-block;
+  background: linear-gradient(180deg, #F8C9A4 0%, #F4B183 100%);
+  border: 1.4px solid var(--kings-peach-border);
+  color: #2B1A0D;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.36rem 0.9rem;
+  border-radius: 999px;
+  text-align: center;
+  min-width: 128px;
+  max-width: 185px;
+  line-height: 1.25;
+  box-shadow: 0 2px 5px rgba(197, 90, 17, 0.14);
+}
+
+/* --- Insight, Think-and-Check, Alternative Method Boxes --- */
+.callout-box {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.callout-title {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.callout-insight {
+  background: #EDF7E8;
+  border: 1px solid #C5E0B4;
+  border-left: 4px solid var(--kings-green);
+}
+.callout-insight .callout-title { color: var(--kings-green-dark); }
+
+.callout-think {
+  background: var(--kings-peach-light);
+  border: 1px solid #F4B183;
+  border-left: 4px solid var(--kings-peach-border);
+}
+.callout-think .callout-title { color: var(--kings-peach-border); }
+
+.callout-alt {
+  background: #fff;
+  border: 4px double var(--kings-crimson);
+  border-radius: 2px;
+}
+.callout-alt .callout-title { color: var(--kings-crimson); }
+
+.callout-note {
+  background: var(--kings-blue-bg);
+  border: 1px solid #BDD7EE;
+  border-left: 4px solid var(--kings-blue);
+}
+.callout-note .callout-title { color: var(--kings-dark-navy); }
+
+/* --- Interactive Visualization Lab Container --- */
+.math-lab-card {
+  margin: 1.4rem 0 1.6rem;
+  border: 1.5px solid #B7CBE3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(47, 84, 150, 0.08);
+  font-family: var(--font-sans);
+}
+
+.math-lab-header {
+  background: linear-gradient(90deg, var(--kings-dark-navy), var(--kings-navy));
+  color: #fff;
+  padding: 0.65rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.math-lab-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.math-lab-badge {
+  background: var(--kings-green);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 99px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.math-lab-body {
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.math-lab-stage {
+  background: #FAFBFD;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.math-lab-canvas {
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  display: block;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.math-lab-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.83rem;
+}
+
+.lab-ctrl-group {
+  background: #F6F8FB;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+}
+
+.lab-ctrl-label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--kings-dark-navy);
+  margin-bottom: 0.25rem;
+}
+
+.lab-ctrl-group input[type="range"] {
+  width: 100%;
+  accent-color: var(--kings-navy);
+}
+
+.lab-ctrl-group select {
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid #C6D2E1;
+  font-size: 0.82rem;
+}
+
+.lab-readout {
+  background: #FFF9E2;
+  border: 1px solid #EBD78B;
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #3D3106;
+  line-height: 1.5;
+}
+
+.lab-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lab-btn {
+  padding: 0.34rem 0.68rem;
+  border-radius: 5px;
+  border: 1px solid var(--kings-navy);
+  background: var(--kings-navy);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lab-btn.secondary {
+  background: #fff;
+  color: var(--kings-navy);
+}
+
+.math-lab-caption {
+  padding: 0.5rem 1rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px solid #EDF1F6;
+  font-style: italic;
+}
+
+/* --- Exercises & Expandable Worked ANS --- */
+.exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.exercise-item {
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  background: #fff;
+}
+
+.exercise-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.ex-tier {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 99px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ex-tier.Foundation { background: #E2EFDA; color: #385723; }
+.ex-tier.Core { background: #DAE8F7; color: #1F3864; }
+.ex-tier.Challenge { background: #FCE4D6; color: #C55A11; }
+
+.ex-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ans-drawer {
+  margin-top: 0.65rem;
+  border-top: 1px dashed #D3DCE8;
+  padding-top: 0.5rem;
+}
+
+.ans-drawer summary {
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--kings-blue);
+  list-style: none;
+}
+
+.ans-drawer summary::before {
+  content: "▸ ";
+}
+
+.ans-drawer[open] summary::before {
+  content: "▾ ";
+}
+
+.ans-body {
+  margin-top: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  background: #F6FAFF;
+  border-left: 3px solid var(--kings-blue);
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+.ans-final {
+  margin-top: 0.45rem;
+  padding: 0.32rem 0.65rem;
+  background: var(--kings-yellow);
+  border-radius: 4px;
+  display: inline-block;
+  font-weight: 700;
+}
+
+/* --- Errata & Reference Tables --- */
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  margin: 0.8rem 0 1.2rem;
+}
+
+.ref-table th {
+  background: var(--kings-slate);
+  color: #fff;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+}
+
+.ref-table td {
+  border-bottom: 1px solid var(--border-soft);
+  padding: 0.5rem 0.7rem;
+  vertical-align: top;
+}
+
+.ref-table tr:nth-child(even) td { background: #F9FBFD; }
+
+.sheet-footer {
+  margin-top: 1.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #C8D1DD;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+/* --- Visualized Explanation & Graphic Aid Box (for all 111 chapters!) --- */
+.visual-aid-card {
+  margin: 1.25rem 0 1.45rem;
+  border: 1.5px solid #B7CBE3;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #FAFBFD;
+  font-family: var(--font-sans);
+  break-inside: avoid;
+}
+
+.visual-aid-head {
+  background: var(--kings-navy);
+  color: #fff;
+  padding: 0.55rem 0.95rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.visual-aid-svg-wrap {
+  background: #fff;
+  padding: 0.85rem 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.visual-aid-svg-wrap img {
+  max-width: 100%;
+  max-height: 290px;
+  height: auto;
+  display: block;
+}
+
+.visual-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+  padding: 0.78rem 0.95rem;
+  background: #F4F7FC;
+  font-size: 0.83rem;
+}
+
+.vg-cell {
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-left: 3.5px solid var(--kings-navy);
+  border-radius: 5px;
+  padding: 0.5rem 0.7rem;
+}
+
+.vg-cell.formula { border-left-color: var(--kings-magenta); }
+.vg-cell.tools { border-left-color: var(--kings-green); }
+
+.vg-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  color: var(--kings-dark-navy);
+  margin-bottom: 0.22rem;
+}
+
+/* --- Course Syllabus & Study Guide Section --- */
+.syllabus-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem;
+  margin: 0.8rem 0 1.1rem;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+}
+
+.syl-meta-box {
+  background: #F6F9FD;
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--kings-slate);
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+}
+
+.syl-meta-box strong {
+  display: block;
+  color: var(--kings-navy);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.formula-card {
+  background: #FFFEF7;
+  border: 1px solid #E5D790;
+  border-left: 4px solid var(--kings-magenta);
+  border-radius: 6px;
+  padding: 0.6rem 0.85rem;
+  break-inside: avoid;
+}
+
+.formula-card-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--kings-dark-navy);
+  margin-bottom: 0.3rem;
+}
+
+/* --- CALC005-Style Follow-Up Box, Proof Derivation, Table Card & Challenge Box --- */
+.followup-box {
+  background: #F4FAF0;
+  border: 1.5px solid var(--kings-green);
+  border-left: 5px solid #385723;
+  border-radius: 7px;
+  padding: 0.9rem 1.15rem;
+  margin: 1.1rem 0 1.4rem;
+  break-inside: avoid;
+}
+.followup-head {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #385723;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.followup-item {
+  padding: 0.45rem 0;
+  border-top: 1px dashed rgba(112, 173, 71, 0.4);
+}
+.followup-item:first-of-type { border-top: none; }
+.followup-ans-inline {
+  display: inline-block;
+  margin-left: 0.6rem;
+  background: #FFF3A1;
+  color: #1F3864;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+}
+.table-card {
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-top: 3px solid var(--kings-slate);
+  border-radius: 7px;
+  padding: 0.85rem 1rem;
+  margin: 1rem 0 1.35rem;
+  overflow-x: auto;
+  break-inside: avoid;
+}
+.table-card-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--kings-dark-navy);
+  margin-bottom: 0.55rem;
+}
+.proof-derivation-box {
+  background: #F6FBF3;
+  border: 1px solid #B7D8A0;
+  border-left: 4px solid #385723;
+  border-radius: 6px;
+  padding: 0.85rem 1.1rem;
+  margin: 0.95rem 0 1.25rem;
+  break-inside: avoid;
+}
+.proof-derivation-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #385723;
+  margin-bottom: 0.5rem;
+}
+.challenge-box {
+  background: #FFF9E6;
+  border: 1px solid #E5A0A0;
+  border-left: 5px solid var(--kings-crimson);
+  border-radius: 6px;
+  padding: 0.8rem 1.05rem;
+  margin: 0.95rem 0 1.25rem;
+  break-inside: avoid;
+}
+.challenge-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--kings-crimson);
+  margin-bottom: 0.35rem;
+}
+
+/* --- Responsive & Print (Exact 1.15cm margins + unbreakable blocks) --- */
+@media (max-width: 980px) {
+  .ebook-shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border-soft); }
+  .paper-wrap { padding: 1rem; }
+  .page-sheet { padding: 1.4rem 1.2rem; }
+  .math-lab-body { grid-template-columns: 1fr; }
+  .step-row { grid-template-columns: 1fr; }
+}
+
+@page {
+  size: A4;
+  margin: 1.15cm;
+}
+
+@media print {
+  .topbar, .sidebar, .step-controls, .ex-check, .lab-btn-row { display: none !important; }
+  .ebook-shell { display: block; }
+  body { background: #fff; font-size: 12.5pt; }
+  .paper-wrap { padding: 0; max-width: 100%; }
+  .page-sheet, .calc006-cover { box-shadow: none; border: none; padding: 0.4rem 0; margin-bottom: 0.8rem; }
+  .calc006-cover { page-break-after: always; }
+  .calc-def-box, .calc-thm-box, .worked-example, .video-launchpad, .math-lab-card, .visual-aid-card, .callout-box, .exercise-item, .formula-card, .followup-box, .table-card, .proof-derivation-box, .challenge-box {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+  .ans-drawer { display: block; }
+}

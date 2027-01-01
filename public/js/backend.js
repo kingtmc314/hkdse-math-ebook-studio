@@ -87,10 +87,20 @@ class StudioBackend {
 
   getDocUrl(doc) {
     const ver = doc.mtime ? `?v=${Math.round(doc.mtime)}` : '';
+    if (doc.rootKey === 'kings') {
+      const prefix = this.fileHost === 'static' ? './kings/' : '/kings/';
+      const encoded = doc.relPath.split('/').map(encodeURIComponent).join('/');
+      return `${prefix}${encoded}${ver}`;
+    }
     if (this.fileHost === 'static') {
       return `./library/${doc.staticRelPath.split('/').map(encodeURIComponent).join('/')}${ver}`;
     }
     return `/api/file/${encodeURIComponent(doc.id)}${ver}`;
+  }
+
+  getKingsUrl(relPath = 'index.html') {
+    const prefix = this.fileHost === 'static' ? './kings/' : '/kings/';
+    return `${prefix}${relPath.split('/').map(encodeURIComponent).join('/')}`;
   }
 
   async loadFileCatalog(refresh = false) {

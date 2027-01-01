@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>HKDSE Math E-Book Studio · 數學電子教科書</title>
   <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="./css/styles.css?v=5" />
+  <link rel="stylesheet" href="./css/styles.css?v=6" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -105,6 +105,30 @@
 
     <!-- ==================== ADMIN CENTRE VIEW (TEACHER / ADMIN ONLY) ==================== -->
     <div id="admin-view" class="admin-view hidden"></div>
+
+    <!-- ==================== INTERACTIVE HTML TEXTBOOK VIEW (KINGS ACADEMY) ==================== -->
+    <div id="html-view" class="html-view hidden">
+      <header class="html-header">
+        <div class="html-h-left">
+          <button class="icon-btn" id="btn-html-back" title="Back to Bookshelf (Esc)">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Library</span>
+          </button>
+          <div class="doc-title-block">
+            <div class="doc-title-row">
+              <span id="html-ch-pill" class="chapter-pill">KINGS</span>
+              <h2 id="html-doc-title" class="reader-doc-title">KINGS Academy</h2>
+            </div>
+            <div id="html-edition-pills" class="edition-pills"></div>
+          </div>
+        </div>
+        <div class="html-h-right">
+          <button class="btn btn-ghost btn-sm" id="btn-html-portal" title="Open KINGS Academy Portal">🏛 Portal</button>
+          <a class="btn btn-primary btn-sm" id="btn-html-newtab" href="#" target="_blank" rel="noopener" style="text-decoration:none">↗ New Tab</a>
+        </div>
+      </header>
+      <iframe id="html-reader-frame" class="html-reader-frame" title="Interactive HTML Textbook"></iframe>
+    </div>
 
     <!-- ==================== READER / E-TEXTBOOK VIEW ==================== -->
     <div id="reader-view" class="reader-view hidden">
@@ -651,6 +675,6 @@
   <script src="./vendor/katex/katex.min.js"></script>
   <script src="./vendor/katex/contrib/auto-render.min.js"></script>
   <script src="./vendor/pdf-lib/pdf-lib.min.js"></script>
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>

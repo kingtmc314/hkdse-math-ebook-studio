@@ -1,4 +1,4 @@
-import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=4';
+import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=5';
 import {
   AnnotationController,
   ScratchpadController,
@@ -6,13 +6,13 @@ import {
   HL_COLORS,
   STICKY_COLORS,
   STUDY_STAMPS,
-} from './annotator.js?v=4';
-import { generateAnnotatedPdfBytes } from './exporter.js?v=4';
-import { GraphLabController } from './graphlab.js?v=4';
-import { MathLabController } from './mathlab.js?v=4';
-import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=4';
-import { backend } from './backend.js?v=4';
-import { AdminCentreController } from './admin.js?v=4';
+} from './annotator.js?v=5';
+import { generateAnnotatedPdfBytes } from './exporter.js?v=5';
+import { GraphLabController } from './graphlab.js?v=5';
+import { MathLabController } from './mathlab.js?v=5';
+import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=5';
+import { backend } from './backend.js?v=5';
+import { AdminCentreController } from './admin.js?v=5';
 
 // ==================== GLOBAL APP STATE ====================
 const appState = {
@@ -62,6 +62,11 @@ const MASTERY_LABELS = {
 // ==================== DOM REFS ====================
 const elLibraryView = document.getElementById('library-view');
 const elAdminView = document.getElementById('admin-view');
+const elHtmlView = document.getElementById('html-view');
+const elHtmlFrame = document.getElementById('html-reader-frame');
+const elHtmlChPill = document.getElementById('html-ch-pill');
+const elHtmlTitle = document.getElementById('html-doc-title');
+const elHtmlEditionPills = document.getElementById('html-edition-pills');
 const elReaderView = document.getElementById('reader-view');
 const elAnnouncementBanner = document.getElementById('announcement-banner');
 const elGuestGate = document.getElementById('guest-gate-section');
@@ -217,6 +222,7 @@ const adminCentre = new AdminCentreController({
   },
   onClose: () => {
     elAdminView.classList.add('hidden');
+    elHtmlView.classList.add('hidden');
     elReaderView.classList.add('hidden');
     elLibraryView.classList.remove('hidden');
     renderLibrary();
@@ -309,6 +315,7 @@ async function openAdminCentre(tab = 'overview') {
   if (appState.dirty && appState.currentDoc) await saveCurrentAnnotations(true);
   if (appState.splitOpen) closeSplitCompanion();
   elLibraryView.classList.add('hidden');
+  elHtmlView.classList.add('hidden');
   elReaderView.classList.add('hidden');
   await adminCentre.open(tab);
 }
@@ -910,6 +917,17 @@ function renderLibrary() {
     // Build strand pills
     const strands = ['ALL', ...Array.from(new Set(chapters.map(c => c.strand).filter(Boolean)))];
     elStrandBar.innerHTML = '';
+    if (appState.activeShelf === 'kings') {
+      const portalBtn = document.createElement('button');
+      portalBtn.className = 'btn btn-primary btn-xs';
+      portalBtn.textContent = '🏛 Open KINGS Academy Portal';
+      portalBtn.onclick = () => openKingsRawPage('index.html', 'PORTAL', 'KINGS Academy Interactive Portal');
+      const sylBtn = document.createElement('button');
+      sylBtn.className = 'btn btn-ghost btn-xs';
+      sylBtn.textContent = '📜 Master Syllabus (HTML)';
+      sylBtn.onclick = () => openKingsRawPage('syllabus.html', 'SYLLABUS', 'KINGS Academy Master Syllabus');
+      elStrandBar.append(portalBtn, sylBtn);
+    }
     if (strands.length > 2) {
       for (const st of strands) {
         const pill = document.createElement('button');
@@ -964,7 +982,9 @@ function renderChapterCards(chapters) {
     if (visibleDocs.length === 0) continue;
     const stats = getChapterStats(ch);
     const teacherMarks = ch.docs.reduce((acc, d) => acc + (teacherSums[d.id]?.totalMarks || 0), 0);
-    const primaryDoc = visibleDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visibleDocs.find(d => d.isPdf) || visibleDocs[0];
+    const primaryDoc = ch.shelf === 'kings'
+      ? (visibleDocs.find(d => d.isHtml) || visibleDocs.find(d => d.isPdf) || visibleDocs[0])
+      : (visibleDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visibleDocs.find(d => d.isPdf) || visibleDocs[0]);
     const solutionDoc = visibleDocs.find(d => d.isPdf && isSolutionDoc(d));
 
     const card = document.createElement('article');
@@ -1006,7 +1026,7 @@ function renderChapterCards(chapters) {
       const isMarked = Boolean(summaries[d.id]);
       btn.className = `edition-btn role-${d.role}${isMarked ? ' is-marked' : ''}`;
       btn.title = `${d.fileName} (${formatBytes(d.size)})`;
-      btn.textContent = d.isPdf ? d.badge : (d.isMarkdown ? `📄 ${d.badge}` : `⬇ ${d.badge} (${d.ext.slice(1).toUpperCase()})`);
+      btn.textContent = (d.isPdf || d.isHtml) ? d.badge : (d.isMarkdown ? `📄 ${d.badge}` : `⬇ ${d.badge} (${d.ext.slice(1).toUpperCase()})`);
       btn.onclick = () => openDocument(d.id);
       edWrap.appendChild(btn);
     }
@@ -1115,7 +1135,10 @@ async function openDocument(docId, opts = {}) {
     await saveCurrentAnnotations(true);
   }
 
-  // Non-PDF handling (.md preview modal or .doc/.docx download)
+  // Non-PDF handling (.html interactive viewer, .md preview modal, or .doc/.docx download)
+  if (doc.isHtml) {
+    return openHtmlDocument(doc, ch);
+  }
   if (doc.isMarkdown) {
     return openMarkdownModal(doc);
   }
@@ -1130,6 +1153,7 @@ async function openDocument(docId, opts = {}) {
 
   elLibraryView.classList.add('hidden');
   elAdminView.classList.add('hidden');
+  elHtmlView.classList.add('hidden');
   elReaderView.classList.remove('hidden');
   updateInspectBanner();
   updateAuthUI();
@@ -1209,6 +1233,59 @@ async function openDocument(docId, opts = {}) {
   }
 }
 
+function openHtmlDocument(doc, ch) {
+  appState.currentDoc = doc;
+  appState.currentChapter = ch;
+
+  elLibraryView.classList.add('hidden');
+  elAdminView.classList.add('hidden');
+  elReaderView.classList.add('hidden');
+  elHtmlView.classList.remove('hidden');
+
+  const url = backend.getDocUrl(doc);
+  elHtmlChPill.textContent = doc.chapterLabel || 'KINGS';
+  elHtmlChPill.style.background = ch?.color || 'var(--brand)';
+  elHtmlTitle.textContent = `${doc.titleEn}${doc.titleZh ? ' · ' + doc.titleZh : ''}`;
+  elHtmlFrame.src = url;
+  const newTabLink = document.getElementById('btn-html-newtab');
+  if (newTabLink) newTabLink.href = url;
+
+  elHtmlEditionPills.innerHTML = '';
+  if (ch) {
+    for (const d of getVisibleDocsForChapter(ch)) {
+      if (!d.isPdf && !d.isHtml && !d.isMarkdown) continue;
+      const pill = document.createElement('button');
+      pill.className = `ed-pill${d.id === doc.id ? ' active' : ''}`;
+      pill.textContent = d.badge;
+      pill.onclick = () => {
+        if (d.id === doc.id) return;
+        openDocument(d.id);
+      };
+      elHtmlEditionPills.appendChild(pill);
+    }
+  }
+
+  const prevRecent = (appState.catalog.state.recentDocs || []).filter(id => id !== doc.id);
+  const nextRecent = [doc.id, ...prevRecent].slice(0, 12);
+  appState.catalog.state.recentDocs = nextRecent;
+  patchLibraryState({ lastOpenedDocId: doc.id, recentDocs: nextRecent });
+}
+
+function openKingsRawPage(relPath, badge, title) {
+  elLibraryView.classList.add('hidden');
+  elAdminView.classList.add('hidden');
+  elReaderView.classList.add('hidden');
+  elHtmlView.classList.remove('hidden');
+  const url = backend.getKingsUrl(relPath);
+  elHtmlChPill.textContent = badge;
+  elHtmlChPill.style.background = '#17324F';
+  elHtmlTitle.textContent = title;
+  elHtmlEditionPills.innerHTML = '';
+  elHtmlFrame.src = url;
+  const newTabLink = document.getElementById('btn-html-newtab');
+  if (newTabLink) newTabLink.href = url;
+}
+
 async function openMarkdownModal(doc) {
   const modal = document.getElementById('md-modal');
   document.getElementById('md-modal-title').textContent = `${doc.chapterLabel} — ${doc.fileName}`;
@@ -1274,7 +1351,7 @@ function renderEditionPills() {
   elEditionPills.innerHTML = '';
   if (!appState.currentChapter) return;
   for (const d of getVisibleDocsForChapter(appState.currentChapter)) {
-    if (!d.isPdf && !d.isMarkdown) continue;
+    if (!d.isPdf && !d.isMarkdown && !d.isHtml) continue;
     const pill = document.createElement('button');
     pill.className = `ed-pill${d.id === appState.currentDoc?.id ? ' active' : ''}`;
     pill.textContent = d.badge;
@@ -1955,7 +2032,7 @@ function wireEvents() {
     showToast('Rescanned all 4 note folders!', 'success');
   };
 
-  // Back to Library
+  // Back to Library (from Reader or HTML Viewer)
   document.getElementById('btn-back-library').onclick = async () => {
     if (appState.dirty) await saveCurrentAnnotations(true);
     if (appState.splitOpen) closeSplitCompanion();
@@ -1963,8 +2040,17 @@ function wireEvents() {
     appState.inspectStudentName = null;
     updateInspectBanner();
     elReaderView.classList.add('hidden');
+    elHtmlView.classList.add('hidden');
     elLibraryView.classList.remove('hidden');
     renderLibrary();
+  };
+  document.getElementById('btn-html-back').onclick = () => {
+    elHtmlView.classList.add('hidden');
+    elLibraryView.classList.remove('hidden');
+    renderLibrary();
+  };
+  document.getElementById('btn-html-portal').onclick = () => {
+    openKingsRawPage('index.html', 'PORTAL', 'KINGS Academy Interactive Portal');
   };
 
   // Inspect Banner actions (Teacher inspecting student notes)
@@ -2171,7 +2257,9 @@ function wireEvents() {
         const hay = `${ch.label} ${ch.titleEn} ${ch.titleZh} ${ch.strand}`.toLowerCase();
         if (!q || hay.includes(q)) {
           const visDocs = getVisibleDocsForChapter(ch);
-          const primary = visDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visDocs[0];
+          const primary = ch.shelf === 'kings'
+            ? (visDocs.find(d => d.isHtml) || visDocs[0])
+            : (visDocs.find(d => d.isPdf && !isSolutionDoc(d)) || visDocs[0]);
           if (primary) {
             chapterMatches.push({
               badge: ch.label,
@@ -2365,6 +2453,7 @@ function wireEvents() {
     updateInspectBanner();
     document.getElementById('auth-modal').classList.add('hidden');
     elAdminView.classList.add('hidden');
+    elHtmlView.classList.add('hidden');
     await fetchCatalog(false);
     if (!elReaderView.classList.contains('hidden') && appState.currentDoc) {
       if (getSettings().allowGuestViewing === false) {
