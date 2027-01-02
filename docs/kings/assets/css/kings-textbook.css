@@ -1301,3 +1301,257 @@ body.guided-mode .step-row.hidden-step {
   h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
   .ans-drawer { display: block; }
 }
+
+
+/* ==========================================================================
+   v5.0 Publication Typography & Reading Comfort Upgrades
+   - Matching Springer/CALC006 Chapter Banner
+   - Subtle Section Hairline Rules
+   - Light / Sepia / Dark Reading Themes + A-/A+ Font Scaling
+   ========================================================================== */
+:root {
+  --ebook-font-px: 19px;
+}
+
+body {
+  font-size: var(--ebook-font-px);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.chapter-title {
+  background: linear-gradient(90deg, #EEF4FB 0%, #F8FAFD 100%);
+  border-left: 5px solid var(--kings-navy);
+  border-bottom: 2px solid var(--kings-navy);
+  padding: 0.65rem 1rem;
+  border-radius: 0 6px 6px 0;
+  color: var(--kings-dark-navy);
+  margin-top: 0.6rem;
+}
+
+.section-title {
+  border-bottom: 1.5px solid rgba(47, 84, 150, 0.22);
+  padding-bottom: 0.25rem;
+}
+
+/* Sepia Reading Theme */
+body.theme-sepia {
+  --bg-page: #EFE8D8;
+  --bg-paper: #FBF7EE;
+  --text-main: #2B2418;
+  --text-muted: #665B47;
+  --border-soft: #DFD5C0;
+}
+body.theme-sepia .topbar { background: rgba(251, 247, 238, 0.96); }
+body.theme-sepia .sidebar { background: #F4EDE0; }
+body.theme-sepia .chapter-title { background: linear-gradient(90deg, #EFE5CE 0%, #FBF7EE 100%); }
+
+/* Dark Reading Theme */
+body.theme-dark {
+  --bg-page: #0F172A;
+  --bg-paper: #162033;
+  --text-main: #E6EDF7;
+  --text-muted: #9AA8BD;
+  --border-soft: #2A3852;
+  --kings-blue-bg: #1D2B44;
+  --kings-video-bg: #1B273D;
+  --kings-def-bg: #1F3554;
+  --kings-thm-bg: #1B3325;
+  --kings-yellow: #4A3E12;
+}
+body.theme-dark .topbar { background: rgba(15, 23, 42, 0.95); border-bottom-color: #334155; }
+body.theme-dark .sidebar { background: #131C2E; }
+body.theme-dark .progress-card,
+body.theme-dark .tb-btn,
+body.theme-dark .sidebar-search,
+body.theme-dark .worked-example,
+body.theme-dark .exercise-item,
+body.theme-dark .formula-card,
+body.theme-dark .video-card,
+body.theme-dark .vg-cell { background: #1B263B; color: #E6EDF7; border-color: #2E3F5E; }
+body.theme-dark .topbar-title,
+body.theme-dark .toc-chapter > a,
+body.theme-dark .chapter-title,
+body.theme-dark .section-title,
+body.theme-dark .subsection-title { color: #93C5FD; }
+body.theme-dark .chapter-title { background: linear-gradient(90deg, #1E3252 0%, #162033 100%); border-left-color: #60A5FA; border-bottom-color: #60A5FA; }
+body.theme-dark .calc-def-box,
+body.theme-dark .calc-thm-box,
+body.theme-dark .table-card,
+body.theme-dark .visual-aid-card,
+body.theme-dark .math-lab-card { background: #1A253A; color: #E6EDF7; }
+body.theme-dark .bv-svg,
+body.theme-dark .visual-aid-svg-wrap img { background: #FFFFFF; border-radius: 6px; padding: 4px; }
+body.theme-dark .eq-row.highlighted { background: #3B3212; }
+
+/* v5.1 Color-Coded Elevated Visual Cards (Def / Thm / Proof / Example / Exercise) */
+.block-visual-wrap {
+  border-radius: 9px;
+  border-top-width: 3.5px;
+  border-top-style: solid;
+  box-shadow: 0 4px 14px rgba(31, 56, 100, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.block-visual-wrap:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(31, 56, 100, 0.13);
+}
+.bv-kind-pill {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 99px;
+  display: inline-block;
+  margin-bottom: 5px;
+}
+.bv-def { border-top-color: var(--kings-def-border); }
+.bv-def .bv-kind-pill { background: var(--kings-def-bg); color: var(--kings-dark-navy); }
+.bv-thm { border-top-color: var(--kings-thm-border); }
+.bv-thm .bv-kind-pill { background: var(--kings-thm-bg); color: var(--kings-green-dark); }
+.bv-proof { border-top-color: var(--kings-green-dark); }
+.bv-proof .bv-kind-pill { background: #D7EBD0; color: var(--kings-green-dark); }
+.bv-example { border-top-color: var(--kings-magenta); }
+.bv-example .bv-kind-pill { background: #FCE7F3; color: #9D174D; }
+.bv-exercise { border-top-color: var(--kings-navy); }
+.bv-exercise .bv-kind-pill { background: #E8EEF7; color: var(--kings-navy); }
+
+
+/* ==========================================================================
+   v6.1 Attractive & Interactive Labels Upgrade (All 26 HTML5 E-Books)
+   - Gradient glossy pill badges with semantic emblems
+   - Interactive Bookmarking (click Def/Thm/Example/Proof label)
+   - Interactive Formula Copy (click Eq. tag)
+   - Interactive Tier Filtering & Technique Pill Highlighting
+   ========================================================================== */
+.calc-def-badge,
+.calc-thm-badge,
+.example-label,
+.tech-pill,
+.eq-tag,
+.ex-tier,
+.bv-kind-pill {
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.16s ease;
+}
+
+.calc-def-badge {
+  background: linear-gradient(135deg, #2F5496 0%, #4A78C2 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  padding: 0.28rem 0.9rem !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 10px rgba(47, 84, 150, 0.25);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+.calc-def-badge::before { content: "◆"; font-size: 0.72em; opacity: 0.9; }
+.calc-def-badge:hover { transform: translateY(-1.5px); box-shadow: 0 6px 14px rgba(47, 84, 150, 0.35); }
+
+.calc-thm-badge {
+  background: linear-gradient(135deg, #385723 0%, #5E9A38 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  padding: 0.28rem 0.92rem !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 10px rgba(56, 87, 35, 0.26);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+.calc-thm-badge::before { content: "★"; font-size: 0.8em; opacity: 0.95; }
+.calc-thm-badge:hover { transform: translateY(-1.5px); box-shadow: 0 6px 14px rgba(56, 87, 35, 0.36); }
+
+.example-label {
+  background: linear-gradient(135deg, #C01872 0%, #E63E97 100%) !important;
+  color: #FFFFFF !important;
+  padding: 0.22rem 0.78rem !important;
+  border-radius: 999px !important;
+  margin-right: 0.5rem;
+  box-shadow: 0 3px 9px rgba(217, 30, 133, 0.26);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88em;
+}
+.example-label::before { content: "▶"; font-size: 0.68em; opacity: 0.92; }
+.example-label:hover { transform: translateY(-1.5px); box-shadow: 0 5px 13px rgba(217, 30, 133, 0.38); }
+
+.proof-derivation-title {
+  background: linear-gradient(90deg, #2D4A1C 0%, #4E7F2F 100%) !important;
+  color: #FFFFFF !important;
+  padding: 0.42rem 0.9rem !important;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.proof-derivation-title::before { content: "∎ PROOF · "; font-size: 0.78em; letter-spacing: 0.06em; opacity: 0.9; margin-right: 0.4rem; }
+
+.tech-pill {
+  background: linear-gradient(135deg, #FCE4D6 0%, #F4B183 100%) !important;
+  border: 1.2px solid #C55A11 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 6px rgba(197, 90, 17, 0.18);
+  padding: 0.22rem 0.72rem !important;
+}
+.tech-pill:hover { transform: scale(1.04); box-shadow: 0 4px 10px rgba(197, 90, 17, 0.28); }
+.tech-pill.pill-active {
+  background: linear-gradient(135deg, #C55A11 0%, #E07024 100%) !important;
+  color: #FFFFFF !important;
+}
+
+.eq-tag {
+  background: rgba(217, 30, 133, 0.09);
+  border: 1px solid rgba(217, 30, 133, 0.35);
+  padding: 0.15rem 0.58rem;
+  border-radius: 999px;
+}
+.eq-tag:hover { background: #D91E85; color: #FFFFFF !important; transform: scale(1.05); }
+
+.ex-tier {
+  border-radius: 999px !important;
+  padding: 0.18rem 0.65rem !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+.ex-tier:hover { transform: scale(1.06); }
+.ex-tier.tier-filter-active { outline: 2.5px solid var(--kings-navy); outline-offset: 2px; }
+
+.bv-kind-pill:hover { filter: brightness(0.92); transform: scale(1.05); }
+
+/* Bookmarked Label State */
+.label-bookmarked::after {
+  content: " ★ Saved";
+  font-size: 0.72em;
+  background: rgba(255, 243, 161, 0.95);
+  color: #7A4A00;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 0.4rem;
+  font-weight: 800;
+}
+
+/* Floating Interactive Label Toast */
+.kings-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  z-index: 9999;
+  background: linear-gradient(135deg, #1F3864 0%, #2F5496 100%);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(31, 56, 100, 0.32);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.kings-toast.show { opacity: 1; transform: translateY(0); }
