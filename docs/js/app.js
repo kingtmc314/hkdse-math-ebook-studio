@@ -1,4 +1,4 @@
-import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=5';
+import { PdfReaderEngine, renderMathInElementSafe } from './reader.js?v=6';
 import {
   AnnotationController,
   ScratchpadController,
@@ -6,13 +6,13 @@ import {
   HL_COLORS,
   STICKY_COLORS,
   STUDY_STAMPS,
-} from './annotator.js?v=5';
-import { generateAnnotatedPdfBytes } from './exporter.js?v=5';
-import { GraphLabController } from './graphlab.js?v=5';
-import { MathLabController } from './mathlab.js?v=5';
-import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=5';
-import { backend } from './backend.js?v=5';
-import { AdminCentreController } from './admin.js?v=5';
+} from './annotator.js?v=6';
+import { generateAnnotatedPdfBytes } from './exporter.js?v=6';
+import { GraphLabController } from './graphlab.js?v=6';
+import { MathLabController } from './mathlab.js?v=6';
+import { PracticeStudioController, BUILTIN_FLASHCARDS } from './practice.js?v=6';
+import { backend } from './backend.js?v=6';
+import { AdminCentreController } from './admin.js?v=6';
 
 // ==================== GLOBAL APP STATE ====================
 const appState = {
@@ -22,7 +22,7 @@ const appState = {
   inspectStudentName: null,
   docIndex: new Map(), // docId -> doc
   chapterIndex: new Map(), // chapterId -> chapter
-  activeShelf: 'm0',
+  activeShelf: (() => { try { return localStorage.getItem('dse_active_shelf') || 'm0'; } catch { return 'm0'; } })(),
   activeStrand: 'ALL',
   libFilter: 'all',
   searchQuery: '',
@@ -78,11 +78,13 @@ const elBookshelfGrid = document.getElementById('bookshelf-grid');
 const elExportsPanel = document.getElementById('exports-panel');
 const elContinueSection = document.getElementById('continue-section');
 const elRoadmapSection = document.getElementById('roadmap-section');
+const elKingsHeroBar = document.getElementById('kings-hero-bar');
 const elLibSearch = document.getElementById('lib-search-input');
 
 const elReaderSidebar = document.getElementById('reader-sidebar');
 const elReaderTitle = document.getElementById('reader-doc-title');
 const elReaderChPill = document.getElementById('reader-chapter-pill');
+const elEditionSelect = document.getElementById('edition-select');
 const elEditionPills = document.getElementById('edition-pills');
 const elPageInput = document.getElementById('input-page-num');
 const elPageTotal = document.getElementById('span-page-total');
@@ -372,6 +374,12 @@ function switchDockTab(tab) {
   }
 }
 
+const updateReadingProgressBar = (page, total) => {
+  const fill = document.getElementById('reader-progress-fill');
+  if (!fill || !total) return;
+  fill.style.width = `${Math.min(100, Math.max(0, (page / total) * 100))}%`;
+};
+
 const mainReader = new PdfReaderEngine({
   viewportEl: document.getElementById('pdf-viewport'),
   containerEl: document.getElementById('pages-container'),
@@ -380,6 +388,7 @@ const mainReader = new PdfReaderEngine({
     elPageInput.value = String(currentPage);
     elPageInput.max = String(numPages);
     elZoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    updateReadingProgressBar(currentPage, numPages);
     const mbPage = document.getElementById('mb-page-text');
     if (mbPage) mbPage.textContent = `${currentPage} / ${numPages}`;
     updateBookmarkButton();
@@ -394,6 +403,7 @@ const mainReader = new PdfReaderEngine({
   },
   onPageChange: pageNum => {
     elPageInput.value = String(pageNum);
+    updateReadingProgressBar(pageNum, mainReader.numPages);
     const mbPage = document.getElementById('mb-page-text');
     if (mbPage) mbPage.textContent = `${pageNum} / ${mainReader.numPages}`;
     updateBookmarkButton();
@@ -777,6 +787,7 @@ function renderShelfTabs() {
     btn.onclick = () => {
       appState.activeShelf = t.id;
       appState.activeStrand = 'ALL';
+      try { localStorage.setItem('dse_active_shelf', t.id); } catch {}
       renderLibrary();
     };
     elShelfTabs.appendChild(btn);
@@ -823,7 +834,7 @@ function renderRoadmapSection() {
         <span class="stat-pill">🃏 <strong>${cardsMastered}/${totalCards}</strong> Cards</span>
         <span class="stat-pill xp-pill">⚡ <strong>${study.xp || 0}</strong> XP</span>
         <span class="stat-pill streak-pill">🔥 <strong>${study.streak || 0}</strong></span>
-        <button class="rm-collapse-btn" id="rm-mobile-toggle" type="button">Roadmap ▾</button>
+        <button class="rm-collapse-btn" id="rm-mobile-toggle" type="button">🗺 Show Roadmap ▾</button>
       </div>
       <div class="roadmap-quick-labs">
         <button class="btn btn-interactive btn-xs" id="rm-launch-graph">📈 Graph Lab</button>
@@ -831,7 +842,7 @@ function renderRoadmapSection() {
         <button class="btn btn-ghost btn-xs" id="rm-launch-practice">⚡ Flashcards &amp; Quiz</button>
       </div>
     </div>
-    <div class="roadmap-tracks mobile-collapsed" id="rm-tracks-wrap">
+    <div class="roadmap-tracks is-collapsed" id="rm-tracks-wrap">
       <div class="roadmap-track">
         <div class="roadmap-track-head">
           <span>M0 Core Curriculum Roadmap · 必修部分路線圖</span>
@@ -853,8 +864,8 @@ function renderRoadmapSection() {
   const rmTracks = elRoadmapSection.querySelector('#rm-tracks-wrap');
   if (rmToggleBtn && rmTracks) {
     rmToggleBtn.onclick = () => {
-      const collapsed = rmTracks.classList.toggle('mobile-collapsed');
-      rmToggleBtn.textContent = collapsed ? 'Roadmap ▾' : 'Roadmap ▴';
+      const collapsed = rmTracks.classList.toggle('is-collapsed');
+      rmToggleBtn.textContent = collapsed ? '🗺 Show Roadmap ▾' : '🗺 Hide Roadmap ▴';
     };
   }
 
@@ -917,16 +928,24 @@ function renderLibrary() {
     // Build strand pills
     const strands = ['ALL', ...Array.from(new Set(chapters.map(c => c.strand).filter(Boolean)))];
     elStrandBar.innerHTML = '';
-    if (appState.activeShelf === 'kings') {
-      const portalBtn = document.createElement('button');
-      portalBtn.className = 'btn btn-primary btn-xs';
-      portalBtn.textContent = '🏛 Open KINGS Academy Portal';
-      portalBtn.onclick = () => openKingsRawPage('index.html', 'PORTAL', 'KINGS Academy Interactive Portal');
-      const sylBtn = document.createElement('button');
-      sylBtn.className = 'btn btn-ghost btn-xs';
-      sylBtn.textContent = '📜 Master Syllabus (HTML)';
-      sylBtn.onclick = () => openKingsRawPage('syllabus.html', 'SYLLABUS', 'KINGS Academy Master Syllabus');
-      elStrandBar.append(portalBtn, sylBtn);
+    if (elKingsHeroBar) {
+      if (appState.activeShelf === 'kings') {
+        elKingsHeroBar.classList.remove('hidden');
+        elKingsHeroBar.innerHTML = `
+          <div class="kh-text">
+            <strong>🎓 KINGS Academy · 大學進階數學學院</strong>
+            <span>26 Interactive HTML Textbooks + Annotated PDFs + Course Syllabi</span>
+          </div>
+          <div class="kh-actions">
+            <button class="btn btn-primary btn-sm" id="btn-kh-portal">🏛 Open Academy Portal</button>
+            <button class="btn btn-ghost btn-sm" id="btn-kh-syllabus">📜 Master Syllabus</button>
+          </div>
+        `;
+        elKingsHeroBar.querySelector('#btn-kh-portal').onclick = () => openKingsRawPage('index.html', 'PORTAL', 'KINGS Academy Interactive Portal');
+        elKingsHeroBar.querySelector('#btn-kh-syllabus').onclick = () => openKingsRawPage('syllabus.html', 'SYLLABUS', 'KINGS Academy Master Syllabus');
+      } else {
+        elKingsHeroBar.classList.add('hidden');
+      }
     }
     if (strands.length > 2) {
       for (const st of strands) {
@@ -1021,23 +1040,38 @@ function renderChapterCards(chapters) {
     };
 
     const edWrap = card.querySelector('.book-editions');
-    for (const d of visibleDocs) {
-      const btn = document.createElement('button');
-      const isMarked = Boolean(summaries[d.id]);
-      btn.className = `edition-btn role-${d.role}${isMarked ? ' is-marked' : ''}`;
-      btn.title = `${d.fileName} (${formatBytes(d.size)})`;
-      btn.textContent = (d.isPdf || d.isHtml) ? d.badge : (d.isMarkdown ? `📄 ${d.badge}` : `⬇ ${d.badge} (${d.ext.slice(1).toUpperCase()})`);
-      btn.onclick = () => openDocument(d.id);
-      edWrap.appendChild(btn);
+    if (primaryDoc) {
+      const pBtn = document.createElement('button');
+      const isMarked = Boolean(summaries[primaryDoc.id]);
+      pBtn.className = `edition-btn book-primary-cta role-${primaryDoc.role}${isMarked ? ' is-marked' : ''}`;
+      pBtn.title = `${primaryDoc.fileName} (${formatBytes(primaryDoc.size)})`;
+      pBtn.textContent = primaryDoc.isHtml ? primaryDoc.badge : `📖 ${primaryDoc.badge}`;
+      pBtn.onclick = () => openDocument(primaryDoc.id);
+      edWrap.appendChild(pBtn);
     }
 
-    if (primaryDoc && solutionDoc && primaryDoc.id !== solutionDoc.id) {
-      const splitBtn = document.createElement('button');
-      splitBtn.className = 'edition-btn role-split';
-      splitBtn.textContent = '⧉ Notes + Solutions';
-      splitBtn.title = 'Open Notes & Solutions Side-by-Side';
-      splitBtn.onclick = () => openDocument(primaryDoc.id, { openSplitWith: solutionDoc.id });
-      edWrap.appendChild(splitBtn);
+    const secondaryDocs = visibleDocs.filter(d => d.id !== primaryDoc?.id);
+    if (secondaryDocs.length > 0 || (primaryDoc && solutionDoc && primaryDoc.id !== solutionDoc.id)) {
+      const secRow = document.createElement('div');
+      secRow.className = 'book-secondary-row';
+      for (const d of secondaryDocs) {
+        const btn = document.createElement('button');
+        const isMarked = Boolean(summaries[d.id]);
+        btn.className = `edition-btn role-${d.role}${isMarked ? ' is-marked' : ''}`;
+        btn.title = `${d.fileName} (${formatBytes(d.size)})`;
+        btn.textContent = (d.isPdf || d.isHtml) ? d.badge : (d.isMarkdown ? `📄 ${d.badge}` : `⬇ ${d.badge} (${d.ext.slice(1).toUpperCase()})`);
+        btn.onclick = () => openDocument(d.id);
+        secRow.appendChild(btn);
+      }
+      if (primaryDoc && solutionDoc && primaryDoc.id !== solutionDoc.id) {
+        const splitBtn = document.createElement('button');
+        splitBtn.className = 'edition-btn role-split';
+        splitBtn.textContent = '⧉ Split View';
+        splitBtn.title = 'Open Notes & Solutions Side-by-Side';
+        splitBtn.onclick = () => openDocument(primaryDoc.id, { openSplitWith: solutionDoc.id });
+        secRow.appendChild(splitBtn);
+      }
+      edWrap.appendChild(secRow);
     }
 
     elBookshelfGrid.appendChild(card);
@@ -1158,8 +1192,8 @@ async function openDocument(docId, opts = {}) {
   updateInspectBanner();
   updateAuthUI();
 
-  // Auto-collapse sidebar on tablet/phone so PDF renders full-width edge-to-edge immediately!
-  if (window.innerWidth <= 1024) {
+  // Auto-collapse sidebar on medium/narrow screens so the PDF page breathes!
+  if (window.innerWidth <= 1280) {
     elReaderSidebar.classList.add('collapsed');
     document.getElementById('mobile-backdrop')?.classList.add('hidden');
   }
@@ -1349,21 +1383,26 @@ function renderSimpleMarkdown(md) {
 
 function renderEditionPills() {
   elEditionPills.innerHTML = '';
+  if (elEditionSelect) elEditionSelect.innerHTML = '';
   if (!appState.currentChapter) return;
-  for (const d of getVisibleDocsForChapter(appState.currentChapter)) {
-    if (!d.isPdf && !d.isMarkdown && !d.isHtml) continue;
-    const pill = document.createElement('button');
-    pill.className = `ed-pill${d.id === appState.currentDoc?.id ? ' active' : ''}`;
-    pill.textContent = d.badge;
-    pill.onclick = () => {
-      if (d.id === appState.currentDoc?.id) return;
-      // Preserve exact page number when toggling EN <-> ZH!
-      const keepPage = (d.role.startsWith('notes') && appState.currentDoc?.role?.startsWith('notes'))
+  const docs = getVisibleDocsForChapter(appState.currentChapter).filter(d => d.isPdf || d.isMarkdown || d.isHtml);
+  if (elEditionSelect) {
+    elEditionSelect.classList.toggle('hidden', docs.length <= 1);
+    for (const d of docs) {
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = d.badge;
+      opt.selected = d.id === appState.currentDoc?.id;
+      elEditionSelect.appendChild(opt);
+    }
+    elEditionSelect.onchange = () => {
+      const target = appState.docIndex.get(elEditionSelect.value);
+      if (!target || target.id === appState.currentDoc?.id) return;
+      const keepPage = (target.role?.startsWith('notes') && appState.currentDoc?.role?.startsWith('notes'))
         ? mainReader.currentPage
         : undefined;
-      openDocument(d.id, { keepPage });
+      openDocument(target.id, { keepPage });
     };
-    elEditionPills.appendChild(pill);
   }
 }
 
@@ -1591,9 +1630,8 @@ function renderNotesIndexSidebar() {
 function updateBookmarkButton() {
   const bms = annotator.getDocData().bookmarks || [];
   const active = bms.some(b => b.page === mainReader.currentPage);
-  elBookmarkBtn.textContent = active ? '★' : '☆';
+  elBookmarkBtn.textContent = active ? '★ Bookmarked (Remove)' : '☆ Bookmark This Page';
   elBookmarkBtn.classList.toggle('active', active);
-  elBookmarkBtn.style.color = active ? 'var(--accent)' : '';
 }
 
 function toggleBookmarkCurrentPage() {
@@ -1618,8 +1656,8 @@ function toggleBookmarkCurrentPage() {
 function updateMasteryButton() {
   if (!appState.currentDoc || !appState.catalog) return;
   const m = appState.catalog.state.progress?.[appState.currentDoc.id]?.mastery || 'not_started';
-  elMasteryBtn.textContent = MASTERY_LABELS[m];
-  elMasteryBtn.className = `mastery-chip ${m}`;
+  elMasteryBtn.textContent = `Mastery: ${MASTERY_LABELS[m]}`;
+  elMasteryBtn.className = `menu-pop-item mastery-pop-${m}`;
 }
 
 function cycleMastery() {
@@ -1763,6 +1801,13 @@ function selectTool(tool) {
   document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
   renderToolOptions();
   hideTextHlPopover();
+  // Auto-open the annotation toolbar when selecting a drawing tool via shortcut!
+  if (tool !== 'select') {
+    const tb = document.getElementById('anno-toolbar');
+    const btn = document.getElementById('btn-toggle-annotate');
+    if (tb) tb.classList.remove('collapsed-desktop');
+    if (btn) btn.classList.add('active');
+  }
 }
 
 // ==================== PDF TEXT-SELECTION HIGHLIGHT POPOVER ====================
@@ -2012,6 +2057,52 @@ function updateFloatTurnButtons() {
 
 // ==================== WIRE ALL EVENTS ====================
 function wireEvents() {
+  // Clean Library & Reader Overflow Popover Menus
+  const libMoreBtn = document.getElementById('btn-lib-more');
+  const libMorePop = document.getElementById('lib-more-popover');
+  const readerMoreBtn = document.getElementById('btn-reader-more');
+  const readerMorePop = document.getElementById('reader-more-popover');
+  const closeMenuPopovers = () => {
+    libMorePop?.classList.add('hidden');
+    readerMorePop?.classList.add('hidden');
+  };
+  libMoreBtn?.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const opening = libMorePop.classList.contains('hidden');
+    closeMenuPopovers();
+    if (opening) libMorePop.classList.remove('hidden');
+  });
+  readerMoreBtn?.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const opening = readerMorePop.classList.contains('hidden');
+    closeMenuPopovers();
+    if (opening) readerMorePop.classList.remove('hidden');
+  });
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest('.popover-anchor')) closeMenuPopovers();
+  });
+  libMorePop?.querySelectorAll('.menu-pop-item').forEach(b => b.addEventListener('click', closeMenuPopovers));
+  readerMorePop?.querySelectorAll('.menu-pop-item').forEach(b => b.addEventListener('click', () => {
+    if (b.id !== 'btn-mastery' && b.id !== 'btn-toggle-teacher-layer') closeMenuPopovers();
+  }));
+
+  // Clean ✎ Annotate Toggle Button (Desktop distraction-free Read Mode <-> Annotate Mode)
+  const btnToggleAnnotate = document.getElementById('btn-toggle-annotate');
+  const btnDoneAnnotate = document.getElementById('btn-done-annotate');
+  const setAnnotateBarOpen = open => {
+    const tb = document.getElementById('anno-toolbar');
+    if (!tb) return;
+    tb.classList.toggle('collapsed-desktop', !open);
+    btnToggleAnnotate?.classList.toggle('active', open);
+    if (open && annotator.tool === 'select') selectTool('pen');
+    else if (!open) selectTool('select');
+  };
+  btnToggleAnnotate?.addEventListener('click', () => {
+    const tb = document.getElementById('anno-toolbar');
+    setAnnotateBarOpen(tb.classList.contains('collapsed-desktop'));
+  });
+  btnDoneAnnotate?.addEventListener('click', () => setAnnotateBarOpen(false));
+
   // Library search & filters
   elLibSearch.oninput = () => {
     appState.searchQuery = elLibSearch.value;
@@ -2729,6 +2820,31 @@ function wireEvents() {
     }
 
     if (isTyping) return;
+
+    // Universal Esc key handler (modals -> popovers -> HTML/Admin/Reader back to Library)
+    if (e.key === 'Escape') {
+      const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
+      if (openModal) { openModal.classList.add('hidden'); return; }
+      const openPop = document.querySelector('.menu-popover:not(.hidden), #timer-popover:not(.hidden)');
+      if (openPop) { openPop.classList.add('hidden'); return; }
+      if (!elHtmlView.classList.contains('hidden')) {
+        document.getElementById('btn-html-back')?.click();
+        return;
+      }
+      if (!elAdminView.classList.contains('hidden')) {
+        adminCentre.close();
+        return;
+      }
+      if (!elReaderView.classList.contains('hidden')) {
+        const tb = document.getElementById('anno-toolbar');
+        if (tb && !tb.classList.contains('collapsed-desktop')) {
+          document.getElementById('btn-done-annotate')?.click();
+        } else {
+          document.getElementById('btn-back-library')?.click();
+        }
+        return;
+      }
+    }
 
     if (!elLibraryView.classList.contains('hidden')) {
       if (e.key === '/') {

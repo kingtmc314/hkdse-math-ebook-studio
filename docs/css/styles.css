@@ -3826,3 +3826,281 @@ html, body {
   #btn-html-portal { display: none; }
   .html-h-right .btn { padding: 5px 8px; font-size: 11.5px; }
 }
+
+/* ==================== 2027 CLEAN & USER-FRIENDLY UX OVERHAUL ==================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Clean Popover Menus (Library & Reader Overflow) */
+.popover-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.menu-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 230px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.22);
+  padding: 6px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-popover.reader-pop { min-width: 256px; }
+.menu-pop-status {
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.menu-pop-section { padding: 6px 8px 8px; }
+.menu-pop-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.menu-pop-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+.menu-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.menu-pop-item:hover { background: var(--bg-hover); }
+.menu-pop-item.active { color: var(--brand); font-weight: 700; background: var(--brand-soft); }
+.segmented.full-w { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+.segmented.full-w .seg-btn { text-align: center; justify-content: center; }
+
+/* Streamlined Bookshelf Top & Collapsible Roadmap */
+.lib-header {
+  padding: 12px 24px;
+  gap: 16px;
+}
+.lib-search-wrap {
+  max-width: 520px;
+}
+.lib-search-wrap input {
+  border-radius: 99px;
+  padding: 9px 16px 9px 38px;
+}
+.shelf-nav-bar {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+}
+.shelf-tab {
+  padding: 9px 15px;
+  font-size: 13.5px;
+  border-radius: 11px;
+}
+.roadmap-section {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+}
+.roadmap-top {
+  margin-bottom: 0;
+}
+.rm-collapse-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rm-collapse-btn:hover { background: var(--brand-soft); border-color: var(--brand); }
+.roadmap-tracks {
+  margin-top: 12px;
+}
+.roadmap-tracks.is-collapsed {
+  display: none !important;
+}
+
+/* Dedicated KINGS Academy Hero Strip */
+.kings-hero-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(23, 50, 79, 0.08), rgba(79, 70, 229, 0.09));
+  border: 1px solid rgba(29, 78, 216, 0.22);
+}
+.kh-text { display: flex; flex-direction: column; gap: 2px; }
+.kh-text strong { font-size: 15px; color: var(--text-main); }
+.kh-text span { font-size: 12.5px; color: var(--text-muted); }
+.kh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Cleaner, More Breathable Book / Course Cards */
+.bookshelf-grid {
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+.book-card {
+  border-radius: 14px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.book-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+.book-body {
+  padding: 15px 16px;
+  gap: 8px;
+}
+.book-title-en {
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.book-editions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.book-primary-cta {
+  width: 100%;
+  justify-content: center;
+  padding: 9px 12px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  background: var(--brand) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+.book-primary-cta:hover {
+  filter: brightness(1.08);
+}
+.book-primary-cta.role-html {
+  background: linear-gradient(135deg, #1d4ed8, #4f46e5) !important;
+}
+.book-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.book-secondary-row .edition-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  border-radius: 8px;
+}
+
+/* Distraction-Free Reader Header & Edition Dropdown */
+.reader-header {
+  min-height: 52px;
+  padding: 6px 14px;
+  gap: 10px;
+}
+.edition-select {
+  max-width: 185px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-2);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.edition-select:focus { outline: none; border-color: var(--brand); }
+.btn-annotate {
+  background: var(--bg-surface-2);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  font-weight: 700;
+}
+.btn-annotate:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.btn-annotate.active {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #1d4ed8;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+}
+
+/* Subtle Reading Progress Hairline */
+.reader-progress-track {
+  height: 3px;
+  width: 100%;
+  background: var(--border);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.reader-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--brand), #3b82f6);
+  transition: width 0.22s ease;
+}
+
+/* Hide Annotation Toolbar in Clean Read Mode on Desktop until user clicks ✎ Annotate */
+.anno-toolbar.collapsed-desktop {
+  display: none;
+}
+@media (max-width: 768px) {
+  .anno-toolbar.collapsed-desktop.mobile-open {
+    display: flex;
+  }
+  .edition-select {
+    max-width: 110px;
+    font-size: 11px;
+    padding: 4px 5px;
+  }
+  #btn-toggle-annotate,
+  #btn-interactive-dock,
+  #btn-reader-more {
+    display: none !important;
+  }
+  .bookshelf-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

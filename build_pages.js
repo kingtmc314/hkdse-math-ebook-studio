@@ -23,7 +23,7 @@ function copyRecursive(src, dest) {
   if (st.isDirectory()) {
     fs.mkdirSync(dest, { recursive: true });
     for (const ent of fs.readdirSync(src)) {
-      if (ent === '.DS_Store' || ent === 'DSE_Math_EBook_Studio') continue;
+      if (ent === '.DS_Store' || ent === 'DSE_Math_EBook_Studio' || ent.endsWith('.tex')) continue;
       copyRecursive(path.join(src, ent), path.join(dest, ent));
     }
   } else if (st.isFile()) {

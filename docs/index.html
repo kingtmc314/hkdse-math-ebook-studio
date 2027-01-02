@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>HKDSE Math E-Book Studio · 數學電子教科書</title>
   <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="./css/styles.css?v=6" />
+  <link rel="stylesheet" href="./css/styles.css?v=7" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -22,33 +22,34 @@
             </svg>
           </div>
           <div>
-            <h1 class="brand-title">HKDSE Math E-Book Studio</h1>
-            <p class="brand-subtitle">香港中學文憑試數學電子教科書 · M0 Core &amp; M2 Calculus</p>
+            <h1 class="brand-title">Math E-Book Studio</h1>
+            <p class="brand-subtitle">HKDSE M0 · M2 · KINGS Academy</p>
           </div>
         </div>
 
         <div class="lib-search-wrap">
           <svg class="search-icon" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="lib-search-input" type="search" placeholder="Search chapters, topics, Chinese titles, years (press /)" autocomplete="off" />
+          <input id="lib-search-input" type="search" placeholder="Search chapters, courses, topics... (press / or ⌘K)" autocomplete="off" />
         </div>
 
         <div class="lib-actions">
-          <button class="btn btn-ghost" id="btn-cmd-palette-lib" title="Quick Command Palette (Cmd/Ctrl+K)">
-            <span class="icon">⌘K</span> Jump
-          </button>
-          <button class="btn btn-ghost" id="btn-theme-lib" title="Switch Reading Theme (Paper / Sepia / Dark)">
-            <span class="icon">◐</span> <span id="theme-label-lib">Paper</span>
-          </button>
-          <button class="btn btn-admin hidden" id="btn-admin-centre" title="Admin Centre · 管理中心 (Students, Teachers, Content Visibility & Security)">
+          <button class="btn btn-admin btn-sm hidden" id="btn-admin-centre" title="Admin Centre · 管理中心">
             🛡️ Admin
           </button>
-          <button class="btn btn-ghost" id="btn-backup-modal" title="Backup & Restore Saved Notes">
-            <span class="icon">⇅</span> Backup
+          <button class="icon-btn" id="btn-theme-lib" title="Switch Reading Theme (Paper / Sepia / Dark)">
+            ◐ <span id="theme-label-lib" class="sr-only">Paper</span>
           </button>
-          <button class="btn btn-ghost" id="btn-refresh-lib" title="Rescan folders for new PDFs">
-            <span class="icon">↻</span> Rescan
-          </button>
-          <span id="cloud-sync-pill" class="cloud-pill" title="Supabase Cross-Device Cloud Sync">☁ Cloud</span>
+          <div class="popover-anchor">
+            <button class="icon-btn" id="btn-lib-more" title="More Tools (Quick Jump, Backup, Rescan)">⋯</button>
+            <div id="lib-more-popover" class="menu-popover hidden">
+              <div class="menu-pop-status">
+                <span id="cloud-sync-pill" class="cloud-pill" title="Supabase Cross-Device Cloud Sync">☁ Cloud Sync</span>
+              </div>
+              <button class="menu-pop-item" id="btn-cmd-palette-lib"><span>⌘K</span> Quick Jump / Search</button>
+              <button class="menu-pop-item" id="btn-backup-modal"><span>⇅</span> Backup &amp; Restore Notes</button>
+              <button class="menu-pop-item" id="btn-refresh-lib"><span>↻</span> Rescan Local Folders</button>
+            </div>
+          </div>
           <button class="account-pill" id="btn-account-lib" title="Sign In / Switch Role (Student Email or Teacher)">
             <span class="role-dot guest"></span>
             <span id="account-label-lib">Sign In</span>
@@ -74,22 +75,25 @@
         </section>
 
         <div id="lib-content-body">
-        <!-- Interactive Study Dashboard & Curriculum Roadmap -->
+        <!-- Shelf Tabs + Status Filter (First & Foremost!) -->
+        <div class="shelf-nav-bar">
+          <div class="shelf-tabs" id="shelf-tabs" role="tablist"></div>
+          <div class="lib-filter-pills">
+            <button class="filter-pill active" data-lib-filter="all">All</button>
+            <button class="filter-pill" data-lib-filter="marked">✎ Marked</button>
+            <button class="filter-pill" data-lib-filter="bookmarked">★ Saved</button>
+            <button class="filter-pill" data-lib-filter="mastered">✓ Mastered</button>
+          </div>
+        </div>
+
+        <!-- Compact Collapsible Study Bar & Roadmap -->
         <section id="roadmap-section" class="roadmap-section"></section>
 
         <!-- Hero & Continue Reading -->
         <section id="continue-section" class="continue-section hidden"></section>
 
-        <!-- Library Stats + Shelf Tabs -->
-        <div class="shelf-nav-bar">
-          <div class="shelf-tabs" id="shelf-tabs" role="tablist"></div>
-          <div class="lib-filter-pills">
-            <button class="filter-pill active" data-lib-filter="all">All</button>
-            <button class="filter-pill" data-lib-filter="marked">✎ Annotated</button>
-            <button class="filter-pill" data-lib-filter="bookmarked">★ Bookmarked</button>
-            <button class="filter-pill" data-lib-filter="mastered">✓ Mastered</button>
-          </div>
-        </div>
+        <!-- Optional KINGS Academy Hero Strip (visible on KINGS shelf) -->
+        <section id="kings-hero-bar" class="kings-hero-bar hidden"></section>
 
         <!-- Strand / Sub-unit filters -->
         <div id="strand-bar" class="strand-bar"></div>
@@ -140,14 +144,14 @@
           <button class="btn btn-primary btn-xs" id="btn-inspect-exit">Exit Inspect</button>
         </div>
       </div>
-      <!-- Top Studio Header -->
+      <!-- Top Studio Header (Clean 3-Zone Distraction-Free Bar) -->
       <header class="reader-header">
         <div class="rh-left">
           <button class="icon-btn" id="btn-back-library" title="Back to Bookshelf (Esc)">
             <svg viewBox="0 0 20 20" fill="none"><path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Library</span>
           </button>
-          <button class="icon-btn" id="btn-toggle-sidebar" title="Toggle Table of Contents & Thumbnails">
+          <button class="icon-btn" id="btn-toggle-sidebar" title="Toggle Contents & Thumbnails">
             <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.6"/></svg>
           </button>
           <div class="doc-title-block">
@@ -155,8 +159,9 @@
               <span id="reader-chapter-pill" class="chapter-pill">Ch 01</span>
               <h2 id="reader-doc-title" class="reader-doc-title">Loading...</h2>
             </div>
-            <div id="edition-pills" class="edition-pills"></div>
           </div>
+          <select id="edition-select" class="edition-select" aria-label="Switch Edition / Mode" title="Switch Notes, Solutions, HTML, or Syllabus"></select>
+          <div id="edition-pills" class="edition-pills hidden"></div>
         </div>
 
         <div class="rh-center">
@@ -170,12 +175,6 @@
             <button class="icon-btn" id="btn-next-page" title="Next Page (→)">▶</button>
           </div>
 
-          <div class="segmented" id="view-mode-group" title="Reading Layout">
-            <button class="seg-btn active" data-mode="single" title="Single Page E-Book">Single</button>
-            <button class="seg-btn" data-mode="spread" title="Two-Page Book Spread">Book 2P</button>
-            <button class="seg-btn" data-mode="scroll" title="Continuous Scroll">Scroll</button>
-          </div>
-
           <div class="zoom-group">
             <button class="icon-btn" id="btn-zoom-out" title="Zoom Out (-)">−</button>
             <button class="zoom-readout" id="btn-zoom-fit" title="Click to toggle Fit Width / Fit Page">100%</button>
@@ -184,35 +183,57 @@
         </div>
 
         <div class="rh-right">
-          <button class="btn btn-split" id="btn-split-solutions" title="Open Solutions / Marking Scheme Side-by-Side">
-            <span>⧉</span> <span id="split-btn-label">Solutions</span>
+          <button class="btn btn-annotate btn-sm" id="btn-toggle-annotate" title="Show / Hide Drawing & Highlighting Toolbar (P)">
+            ✎ Annotate
           </button>
 
-          <button class="icon-btn" id="btn-bookmark-page" title="Bookmark Current Page (B)">☆</button>
+          <button class="btn btn-split btn-sm" id="btn-split-solutions" title="Open Solutions / Syllabus Side-by-Side">
+            <span>⧉</span> <span id="split-btn-label">Split</span>
+          </button>
 
-          <button class="mastery-chip" id="btn-mastery" title="Track Chapter Mastery">Not Started</button>
+          <button class="btn btn-interactive btn-sm" id="btn-interactive-dock" title="Open Interactive Labs: Graph, Matrix, Flashcards & Scratchpad (I)">
+            ✨ Lab
+          </button>
 
-          <button class="icon-btn" id="btn-timer-toggle" title="Study / Exam Timer">⏱ <span id="timer-mini-display"></span></button>
+          <span id="save-status-badge" class="save-status saved" title="Auto-saves to Supabase Cloud">✓ Saved</span>
 
-          <button class="icon-btn" id="btn-theme-reader" title="Reading Theme (Paper / Sepia / Dark)">◐</button>
-
-          <button class="btn btn-admin btn-sm hidden" id="btn-admin-reader" title="Open Admin Centre · 管理中心">🛡️</button>
+          <div class="popover-anchor">
+            <button class="icon-btn" id="btn-reader-more" title="Reading Options, Bookmark, Timer, Export PDF">⋯</button>
+            <div id="reader-more-popover" class="menu-popover reader-pop hidden">
+              <div class="menu-pop-section">
+                <div class="menu-pop-label">Page Layout</div>
+                <div class="segmented full-w" id="view-mode-group" title="Reading Layout">
+                  <button class="seg-btn active" data-mode="single">Single</button>
+                  <button class="seg-btn" data-mode="spread">Book 2P</button>
+                  <button class="seg-btn" data-mode="scroll">Scroll</button>
+                </div>
+              </div>
+              <div class="menu-pop-divider"></div>
+              <button class="menu-pop-item" id="btn-bookmark-page">☆ Bookmark This Page</button>
+              <button class="menu-pop-item" id="btn-mastery">Status: Not Started</button>
+              <button class="menu-pop-item hidden" id="btn-toggle-teacher-layer">👨‍🏫 Teacher Marks: ON</button>
+              <button class="menu-pop-item" id="btn-focus-ruler">📏 Reading Focus Ruler</button>
+              <button class="menu-pop-item" id="btn-timer-toggle">⏱ Study / Exam Timer <span id="timer-mini-display"></span></button>
+              <button class="menu-pop-item" id="btn-theme-reader">◐ Switch Theme</button>
+              <div class="menu-pop-divider"></div>
+              <button class="menu-pop-item" id="btn-save-now">💾 Save Notes Now (⌘S)</button>
+              <button class="menu-pop-item" id="btn-export-pdf">⬇ Export Annotated PDF</button>
+              <button class="menu-pop-item hidden" id="btn-admin-reader">🛡️ Open Admin Centre</button>
+            </div>
+          </div>
 
           <button class="account-pill compact" id="btn-account-reader" title="Account & Authorization Role">
             <span class="role-dot guest"></span>
             <span id="account-label-reader">Sign In</span>
           </button>
-
-          <div class="save-group">
-            <span id="save-status-badge" class="save-status saved" title="Auto-saves locally to disk">✓ Saved</span>
-            <button class="btn btn-primary btn-sm" id="btn-save-now" title="Save Notes to Disk Now (Cmd/Ctrl+S)">Save</button>
-            <button class="btn btn-accent btn-sm" id="btn-export-pdf" title="Export Marked PDF or Backup">Export PDF</button>
-          </div>
         </div>
       </header>
 
-      <!-- E-Textbook Annotation Toolbar -->
-      <div class="anno-toolbar" id="anno-toolbar">
+      <!-- Subtle Reading Progress Hairline -->
+      <div class="reader-progress-track" aria-hidden="true"><div id="reader-progress-fill" class="reader-progress-fill"></div></div>
+
+      <!-- E-Textbook Annotation Toolbar (Cleanly tucked away in Read Mode until user clicks ✎ Annotate) -->
+      <div class="anno-toolbar collapsed-desktop" id="anno-toolbar">
         <div class="tool-group" role="toolbar" aria-label="Annotation tools">
           <button class="tool-btn active" data-tool="select" title="Read / Select Text & Edit Items (V)">
             <svg viewBox="0 0 20 20" fill="none"><path d="M5 3.5L15 10.5L10.2 11.4L8.2 16L5 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -260,18 +281,13 @@
         <!-- Contextual Options (colors, size, shapes, stamps) -->
         <div class="tool-options" id="tool-options"></div>
 
-        <!-- History & Extra Study Tools -->
+        <!-- History Actions -->
         <div class="tool-right-group">
-          <button class="opt-pill active hidden" id="btn-toggle-teacher-layer" title="Show or Hide Teacher Master Notes Layer">👨‍🏫 Teacher Marks: ON</button>
           <button class="icon-btn" id="btn-undo" title="Undo (Cmd/Ctrl+Z)" disabled>↶</button>
           <button class="icon-btn" id="btn-redo" title="Redo (Cmd/Ctrl+Shift+Z)" disabled>↷</button>
           <button class="icon-btn" id="btn-toggle-annotations" title="Show/Hide All Marks Layer">👁</button>
-          <button class="icon-btn" id="btn-focus-ruler" title="Reading Focus Ruler — Follows Cursor (R)">📏</button>
           <button class="icon-btn" id="btn-clear-page" title="Clear Marks on Current Page">🗑</button>
-          <div class="tool-divider"></div>
-          <button class="btn btn-interactive btn-sm" id="btn-interactive-dock" title="Open Interactive Labs: Graph Explorer, Matrix/Vector Lab, Flashcards, Quiz & Scratchpad (I)">
-            ✨ Interactive Lab
-          </button>
+          <button class="btn btn-primary btn-xs" id="btn-done-annotate" title="Done Annotating">Done</button>
         </div>
       </div>
 
@@ -675,6 +691,6 @@
   <script src="./vendor/katex/katex.min.js"></script>
   <script src="./vendor/katex/contrib/auto-render.min.js"></script>
   <script src="./vendor/pdf-lib/pdf-lib.min.js"></script>
-  <script type="module" src="./js/app.js?v=5"></script>
+  <script type="module" src="./js/app.js?v=6"></script>
 </body>
 </html>
